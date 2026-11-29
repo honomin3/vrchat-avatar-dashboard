@@ -24,7 +24,7 @@ const demo = () => {
 };
 (async () => {
   const bg = await createBackground({ initial: demo(), fetchImpl: async (url) => {
-    assert.ok(url.startsWith("https://api.vrchat.cloud/api/1/")); await delay(60);
+    assert.ok(url.startsWith("https://vrchat.com/api/1/")); await delay(60);
     const value = url.endsWith("/auth/user") ? { id: userId, currentAvatar: "" } : [];
     return { ok: true, status: 200, headers: { get: () => null }, json: async () => value };
   } });

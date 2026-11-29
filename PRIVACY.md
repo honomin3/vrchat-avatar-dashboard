@@ -12,7 +12,9 @@ Chromeのローカル拡張ストレージを使います。Chrome Syncや開発
 
 ## 通信
 
-ユーザーが開始した一覧取得・現在状態確認・着替え操作は `https://api.vrchat.cloud/api/1/` に通信します。`vrchat.com` のAPI互換URLからの転送にも対応します。ログイン済みブラウザのセッションCookieはブラウザによって付与されます。拡張機能はパスワード・認証コード・Cookie値・認証トークンを要求、読み取り、保存しません。
+ユーザーが開始した一覧取得・現在状態確認・着替え操作は、ログイン済みWebサイトと同じ `https://vrchat.com/api/1/` に通信します。`api.vrchat.cloud` への転送にも対応します。ログイン済みブラウザのセッションCookieはブラウザによって付与されます。拡張機能はパスワード・認証コード・Cookie値・認証トークンを要求、読み取り、保存しません。
+
+背景通信が401になる場合は、ログイン済みVRChatタブで必要なAPIを呼ぶスクリプトを実行します。ログイン中ユーザーの応答はIDと現在のアバターIDに絞って受け取ります。Cookieを別の場所にコピーする処理はありません。
 
 画像表示はVRChatまたは取り込んだバックアップのHTTPS画像URLへ通信し、画像配信先はIPアドレスなど通常のアクセス情報を受け取ります。認証情報を含む画像URLは取り込めません。
 
@@ -26,13 +28,15 @@ JSONとCSVには非公開アバターや個人メモが含まれることがあ�
 
 ## 権限
 
-`storage` はローカル保存、`alarms` は開始済み取得の継続・再開に使います。`declarativeNetRequestWithHostAccess` は拡張自身のVRChat API通信に識別用User-Agentを設定します。`https://vrchat.com/*` と `https://api.vrchat.cloud/*` はAPI互換URLと正規APIホストにアクセスするための権限です。定期的な新規収集や一般ページへのスクリプト挿入はありません。
+`storage` はローカル保存、`alarms` は開始済み取得の継続・再開に使います。`scripting` はログイン済みVRChatタブからのAPI呼び出しに使います。`declarativeNetRequestWithHostAccess` は拡張IDまたはリクエスト識別子で限定したVRChat API通信にアプリ識別用User-Agentを設定します。`https://vrchat.com/*` と `https://api.vrchat.cloud/*` はAPI互換URLと正規APIホストにアクセスするための権限です。新規取得はユーザーの操作で開始します。
 
 ## English
 
 This unofficial extension stores avatar metadata, account/current-avatar IDs, favorites, local notes/tags/rules, settings, fetch checkpoints and one pre-restore snapshot in Chrome's local extension storage. It has no analytics, advertising or developer-operated data server, and does not use Chrome Sync.
 
-User-started operations communicate with `https://api.vrchat.cloud/api/1/` using the browser's existing session. API redirects from vrchat.com are also permitted. The extension never asks for, reads or saves passwords, authentication codes, cookie values or tokens. Image rendering requests HTTPS URLs supplied by VRChat or an imported backup; hosts receive ordinary network information such as your IP address. Changing avatars changes the logged-in account's selected avatar.
+User-started operations communicate with `https://vrchat.com/api/1/` using the website's existing browser session. API redirects to api.vrchat.cloud are also permitted. The extension never asks for, reads or saves passwords, authentication codes, cookie values or tokens. Image rendering requests HTTPS URLs supplied by VRChat or an imported backup; hosts receive ordinary network information such as your IP address. Changing avatars changes the logged-in account's selected avatar.
+
+When background requests return 401, the extension uses the scripting permission to call necessary APIs from an existing logged-in VRChat tab. The user endpoint returns only the ID and current avatar ID to the extension. These requests are specifically marked so the application identifier can be appended to their User-Agent.
 
 Exports can contain private avatar information and personal notes. Local-data deletion removes saved content, checkpoints and snapshots, retaining only the API cooldown timestamp. Uninstalling clears extension storage. Exported files remain on your device until you delete them.
 

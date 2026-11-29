@@ -1,5 +1,5 @@
 "use strict";
-importScripts("shared.js", "api.js", "fetch-job.js");
+importScripts("shared.js", "api.js", "session-transport.js", "fetch-job.js");
 
 const S = VrcDashboard;
 const storage = chrome.storage.local;
@@ -7,11 +7,13 @@ const ALARM = "vrcAvatarFetchResume";
 let rulesReady;
 const prepareHeaders = () => {
   if (!rulesReady) rulesReady = chrome.declarativeNetRequest.updateDynamicRules({
-    removeRuleIds: [1], addRules: [S.buildUserAgentRule(chrome.runtime.id, chrome.runtime.getManifest().version)]
+    removeRuleIds: [1, 2], addRules: [S.buildUserAgentRule(chrome.runtime.id, chrome.runtime.getManifest().version),
+      S.buildWebsiteUserAgentRule(chrome.runtime.id, chrome.runtime.getManifest().version)]
   }).catch((error) => { rulesReady = null; throw error; });
   return rulesReady;
 };
-const client = VrcApi.createClient({ storage, prepare: prepareHeaders });
+const sessionFetch = VrcSessionTransport.createFetch({ storage, tabs: chrome.tabs, scripting: chrome.scripting, extensionId: chrome.runtime.id });
+const client = VrcApi.createClient({ storage, prepare: prepareHeaders, fetchImpl: sessionFetch });
 const jobs = VrcFetchJobs.createFetchJobs({ storage, client,
   schedule: async (when) => {
     const target = when || Date.now() + 30000;

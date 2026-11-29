@@ -32,7 +32,8 @@
           response = await fetchImpl(`${S.API_BASE}${path}`, {
             method, credentials: "include", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000)
           });
-        } catch {
+        } catch (error) {
+          if (error.name === "SessionAccessError") throw new ApiError(error.message);
           throw new ApiError("通信に失敗しました。接続を確認して再開してください。 / Network request failed.", { retryable: true });
         }
         if (response.status === 429) {

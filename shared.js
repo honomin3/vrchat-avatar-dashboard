@@ -1,7 +1,8 @@
 /* Shared, dependency-free helpers. Also usable from Node's built-in test runner. */
 (function (root) {
   "use strict";
-  const API_BASE = "https://api.vrchat.cloud/api/1";
+  // Reuse the website's existing session. Its host-only cookies are not shared with api.vrchat.cloud.
+  const API_BASE = "https://vrchat.com/api/1";
   const API_ORIGINS = Object.freeze(["https://vrchat.com", "https://api.vrchat.cloud"]);
   const KEYS = Object.freeze({
     cache: "vrcAvatarCache", keywords: "vrcAvatarKeywords", state: "vrcAvatarDashboardState",
@@ -203,6 +204,13 @@
       value: `VRChatAvatarDashboard/${version} https://github.com/honomin3` }] },
     condition: { regexFilter: "^https://(vrchat\\.com|api\\.vrchat\\.cloud)/api/1/", initiatorDomains: [extensionId], resourceTypes: ["xmlhttprequest"] }
   });
+  const buildWebsiteUserAgentRule = (extensionId, version) => ({
+    id: 2, priority: 1,
+    action: { type: "modifyHeaders", requestHeaders: [{ header: "user-agent", operation: "append",
+      value: `VRChatAvatarDashboard/${version} https://github.com/honomin3` }] },
+    condition: { regexFilter: `^https://(vrchat\\.com|api\\.vrchat\\.cloud)/api/1/.*[?&]vrc_dashboard_client=${extensionId}(&|$)`,
+      initiatorDomains: ["vrchat.com"], resourceTypes: ["xmlhttprequest"] }
+  });
   const rpc = async (type, data = {}) => {
     const response = await chrome.runtime.sendMessage({ type, ...data });
     if (!response || !response.ok) throw new Error(response?.error || "Background request failed");
@@ -210,7 +218,7 @@
   };
   const api = Object.freeze({ API_BASE, API_ORIGINS, KEYS, DATA_KEYS, AVATAR_ID, MAX_BACKUP_BYTES, clone, record, check,
     compareUnityVersions, extractPlatformSummary, normalizeAvatar, fromApiAvatar, validateCache,
-    validateBackup, createBackup, escapeCsv, createStorageWriter, buildUserAgentRule, rpc });
+    validateBackup, createBackup, escapeCsv, createStorageWriter, buildUserAgentRule, buildWebsiteUserAgentRule, rpc });
   root.VrcDashboard = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(globalThis);

@@ -3,6 +3,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      upload_artifact:
+        description: Upload the built ZIP (requires available Actions artifact storage)
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -20,8 +25,13 @@ jobs:
       - run: npm test
       - run: npm run check
       - run: npm run package
-      - uses: actions/upload-artifact@v7
+      - name: Package checksum
+        run: cat dist/SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload ZIP (manual)
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_artifact
+        uses: actions/upload-artifact@v7
         with:
           name: extension-zip
           path: dist/*
           if-no-files-found: error
+          retention-days: 3

@@ -55,14 +55,17 @@ GitHubのソースZIPから導入する場合、配下にもう一段フォル�
 | 権限 | 用途 |
 | --- | --- |
 | `storage` | アバター一覧、設定、メモ、取得進捗の保存 |
+| `scripting` | 背景通信で認証できない環境で、ログイン済みVRChatタブからAPIを呼ぶ |
 | `alarms` | 開始済み取得の継続と、待機後の再開。新規取得の定期実行はしません |
 | `declarativeNetRequestWithHostAccess` | この拡張自身のAPI通信だけに識別用User-Agentを設定 |
 | `https://vrchat.com/*` | 公式サイト側のAPI互換URLと転送への対応 |
 | `https://api.vrchat.cloud/*` | ログイン済みセッションによるVRChat APIアクセス |
 
-APIは正規ホスト `https://api.vrchat.cloud/api/1/` に直接接続します。`vrchat.com` のAPI互換URLから転送される場合も、通信先を許可しています。
+APIはログイン済みWebサイトと同じ `https://vrchat.com/api/1/` に接続し、既存のブラウザセッションを使います。`api.vrchat.cloud` へ転送される場合も通信先を許可しています。Webサイトで使うCookieを別ドメインへコピーする処理はありません。
 
-User-Agentは `VRChatAvatarDashboard/バージョン https://github.com/honomin3` です。識別ルールは上記2ホストのAPIパスに限定します。一般のVRChatウェブページや他の拡張機能の通信は対象にしません。Cookie値の読み取り権限や、一般ページへのスクリプト挿入はありません。
+バックグラウンド通信が401になる環境では、ログイン済みVRChatサイトのタブからAPIを呼ぶ経路に自動で切り替えます。その場合はVRChatサイトのタブを開いたまま取得してください。タブが閉じられた場合は停止し、サイトを開いてから「再開」で続行できます。
+
+User-Agentのアプリ識別子は `VRChatAvatarDashboard/バージョン https://github.com/honomin3` です。背景通信は拡張ID、サイト経由の通信は拡張が付けたリクエスト識別子で限定します。サイト経由ではブラウザのUser-Agentにアプリ識別子を追加します。スクリプト実行はログイン済みVRChatタブで必要なAPIを呼ぶときに行います。Cookieの値を読み取ったり保存したりしません。
 
 開発者へのデータ送信、アクセス解析、広告はありません。画像表示時にはAPIやバックアップに記載されたHTTPS画像URLへ通信します。詳細は [プライバシー方針](PRIVACY.md) と拡張機能内のプライバシーページを参照してください。
 
@@ -71,6 +74,7 @@ User-Agentは `VRChatAvatarDashboard/バージョン https://github.com/honomin3
 | 状況 | 対応 |
 | --- | --- |
 | 未ログイン・401 | 同じChromeプロファイルのvrchat.comでログインし直し、取得を再開 |
+| サイトではログイン済みなのに401 | VRChatサイトのタブを開いたまま取得。更新後は拡張機能とサイトのタブを再読み込み |
 | アクセス制限・429 | 表示された待機時刻まで待つ。連打しても制限は解除されません |
 | CSPによる接続ブロック | 新版のファイルへ上書きして `chrome://extensions` の更新ボタンを押し、開いているダッシュボードも再読み込み |
 | 取得が止まった | 「再開」。回復しない場合は「最新を取得」で新規取得 |
@@ -105,7 +109,7 @@ npm run test:browser
 
 既存のブラウザを使う場合は `BROWSER_EXECUTABLE`、既存のPlaywrightモジュールを使う場合は `PLAYWRIGHT_MODULE` を指定できます。アイコンの再生成は `node scripts/generate-icons.cjs` です。
 
-GitHubで公開する際は、`manifest.json` がリポジトリのルートに来るようにこのフォルダーの内容を登録してください。Releasesに配布ZIPとSHA256SUMSを添付できます。GitHub Actionsでテスト・検証・ZIP生成を実行します。一般向けの導入と自動更新にはChromeウェブストアでの配布も検討してください。
+GitHubで公開する際は、`manifest.json` がリポジトリのルートに来るようにこのフォルダーの内容を登録してください。Releasesに配布ZIPとSHA256SUMSを添付できます。GitHub Actionsでテスト・検証・ZIP生成を実行し、実行結果のSummaryにチェックサムを表示します。ZIPをActionsのアーティファクトとして保存するには、手動のRun workflowで `upload_artifact` を有効にします。アカウントのアーティファクト容量が上限に達している場合も、自動検証は実行できます。一般向けの導入と自動更新にはChromeウェブストアでの配布も検討してください。
 
 ## English
 

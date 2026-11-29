@@ -5,13 +5,13 @@ const S = require("../../shared.js");
 const { memoryStorage } = require("../helpers.cjs");
 const response = (status, value, retryAfter = null) => ({ status, ok: status >= 200 && status < 300,
   headers: { get: () => retryAfter }, json: async () => value });
-test("requests go directly to the canonical VRChat API with the browser session", async () => {
+test("requests reuse the vrchat.com website session instead of switching cookie domains", async () => {
   const calls = [];
   const client = createClient({ storage: memoryStorage(), fetchImpl: async (url, options) => {
     calls.push({ url, options }); return response(200, []);
   } });
   await client.request("/avatars?n=100");
-  assert.equal(calls[0].url, "https://api.vrchat.cloud/api/1/avatars?n=100");
+  assert.equal(calls[0].url, "https://vrchat.com/api/1/avatars?n=100");
   assert.equal(calls[0].options.credentials, "include");
 });
 test("API serializes and spaces requests including across client restarts", async () => {

@@ -6,6 +6,7 @@
   "description": "VRChatのアップロード済みアバターをカウント・一覧管理できるダッシュボード拡張機能",
   "permissions": [
     "storage",
+    "scripting",
     "alarms",
     "declarativeNetRequestWithHostAccess"
   ],
