@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "VRChat Avatar Dashboard",
+  "version": "1.0.0",
+  "minimum_chrome_version": "120",
+  "description": "VRChatのアップロード済みアバターをカウント・一覧管理できるダッシュボード拡張機能",
+  "permissions": [
+    "storage",
+    "alarms",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "https://vrchat.com/*",
+    "https://api.vrchat.cloud/*"
+  ],
+  "action": {
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+    "default_popup": "popup.html",
+    "default_title": "VRChat Avatar Dashboard"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; connect-src https://vrchat.com https://api.vrchat.cloud; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'" }
+}

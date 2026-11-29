@@ -1,0 +1,16 @@
+{
+  "name": "vrchat-avatar-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Unofficial local-first Chrome extension for managing uploaded VRChat avatars",
+  "license": "MIT",
+  "author": "honomin3",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node scripts/test.cjs",
+    "check": "node scripts/check.cjs",
+    "package": "node scripts/package.cjs",
+    "test:browser": "node scripts/browser-check.cjs",
+    "test:extension": "node scripts/extension-check.cjs"
+  }
+}

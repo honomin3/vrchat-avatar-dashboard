@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy | VRChat Avatar Dashboard</title>
+  <link rel="icon" href="icons/icon32.png">
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.8; }
+    body { max-width: 820px; margin: 48px auto; padding: 0 24px 48px; }
+    h1, h2 { line-height: 1.4; } a { color: light-dark(#1658a8, #9bcaff); }
+    code { overflow-wrap: anywhere; } .date { opacity: .7; }
+  </style>
+</head>
+<body>
+  <h1>プライバシーとデータの取り扱い</h1>
+  <p class="date">更新日：2026年11月30日 / Version 1.0.0</p>
+  <p>VRChat Avatar Dashboard は、VRChat社とは関係のない非公式の拡張機能です。</p>
+  <h2>保存する情報</h2>
+  <p>アバターのID、名前、説明、公開状態、対応プラットフォーム、Unityバージョン、作成・更新日時、画像URL、お気に入り、現在のアバターID、取得元のユーザーIDをブラウザのローカル領域に保存します。個人メモ、カスタムタグ、自動タグ付けルール、表示設定、検索条件も保存します。</p>
+  <p>取得中の一覧・進捗と、JSON復元の直前のデータを保存します。取得完了後は取得中データを削除します。復元前データは次の復元で置き換わるか、ローカルデータ削除時に消えます。</p>
+  <h2>通信とログイン</h2>
+  <p>「最新を取得」「現在状態を確認」「着替える」を操作すると、<code>https://api.vrchat.cloud/api/1/</code> に通信します。<code>vrchat.com</code> のAPI互換URLからの転送にも対応します。ログイン済みのブラウザのCookieがChromeによってリクエストに付与されます。拡張機能はパスワード、認証コード、認証Cookieやトークンの入力を求めず、値を読み取ったり保存したりしません。</p>
+  <p>画像の表示時には、VRChat APIまたは取り込んだバックアップに含まれるHTTPS画像URLへブラウザから通信します。画像配信先にはIPアドレスなど通常のアクセス情報が伝わります。画像URLには認証情報を埋め込めません。</p>
+  <p>開発者のサーバーへの送信、アクセス解析、広告、外部の実行スクリプトはありません。ユーザーが開いた公式ページやGitHubなどへのリンクは、それぞれのサイトの方針に従います。</p>
+  <h2>アカウントの状態を変える操作</h2>
+  <p>「着替える」はログイン中のVRChatアカウントの選択アバターを変更します。メモ・タグ・自動タグ付けは拡張機能内だけの情報で、VRChat上のアバター説明や公開状態は変更しません。</p>
+  <h2>バックアップと削除</h2>
+  <p>JSONとCSVには非公開アバターの情報や個人メモが含まれる場合があります。GitHubへの投稿や第三者への共有前に内容を確認してください。PNGは表示された集計グラフを含みます。</p>
+  <p>ダッシュボード下部の「ローカルデータを削除」で一覧、メモ、タグ、設定、取得進捗、復元前データを削除できます。APIの待機期限だけはアクセス制限を守るために残します。拡張機能をアンインストールするとブラウザ内データは削除されます。自分で保存したJSON・CSV・PNGは削除されません。</p>
+  <h2>権限</h2>
+  <ul>
+    <li><code>storage</code>：一覧・設定・メモ・取得進捗をローカルに保存します。</li>
+    <li><code>alarms</code>：ユーザーが開始した取得の継続と、通信エラー・アクセス制限後の再開に使います。定期的な新規取得は行いません。</li>
+    <li><code>declarativeNetRequestWithHostAccess</code>：この拡張機能自身のVRChat API通信だけに、アプリ名・バージョン・連絡先のUser-Agentを付けます。</li>
+    <li><code>https://vrchat.com/*</code> と <code>https://api.vrchat.cloud/*</code>：API互換URLと正規APIホストへアクセスします。一般のページへのスクリプト挿入はありません。</li>
+  </ul>
+  <h2>English</h2>
+  <p>This unofficial extension stores avatar metadata, favorites, current avatar and account IDs, personal notes, tags, rules, preferences, fetch checkpoints and one pre-restore snapshot locally in Chrome. It has no analytics, advertising or developer-operated data server.</p>
+  <p>User actions send authenticated requests to <code>https://api.vrchat.cloud/api/1/</code> using the browser's existing session. API redirects from vrchat.com are also permitted. The extension never asks for, reads or stores passwords, authentication codes, cookie values or tokens. Viewing images requests HTTPS URLs supplied by VRChat or an imported backup; image hosts receive normal network information such as your IP address. Changing avatars changes the logged-in VRChat account's selected avatar.</p>
+  <p>JSON/CSV exports may contain private avatar metadata and personal notes. Keep these files private. The dashboard's local-data deletion button removes saved content and restore snapshots; the API cooldown timestamp is retained to respect rate limits. Uninstalling clears extension storage. Exported files remain on your device until you delete them.</p>
+  <p><code>storage</code> stores local data; <code>alarms</code> resumes a user-started fetch; <code>declarativeNetRequestWithHostAccess</code> identifies only this extension's own API requests. There is no automatic recurring collection.</p>
+  <h2>連絡先 / Contact</h2>
+  <p><a href="https://github.com/honomin3" target="_blank" rel="noopener noreferrer">honomin3 on GitHub</a></p>
+</body>
+</html>

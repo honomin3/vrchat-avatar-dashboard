@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.test-artifacts/
+.browser-profile/
+*.log
+*backup*.json
+.DS_Store
+Thumbs.db

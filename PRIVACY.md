@@ -1,0 +1,39 @@
+# プライバシー方針 / Privacy
+
+更新日：2026年11月30日。対象：Version 1.0.0。
+
+運用するブラウザ内ページは [privacy.html](privacy.html) です。拡張機能のポップアップとダッシュボードから開けます。
+
+## ローカルで保存する情報
+
+アバターのID・名前・説明・公開状態・対応プラットフォーム・Unityバージョン・作成更新日時・画像URL、お気に入り、現在のアバター、取得元ユーザーID、個人メモ、カスタムタグ、自動タグ付けルール、表示設定と検索条件を保存します。取得途中のデータと進捗、直前のJSON復元前スナップショットも保存します。
+
+Chromeのローカル拡張ストレージを使います。Chrome Syncや開発者のサーバーには送信しません。取得途中データは取得完了時に削除し、復元前スナップショットは次回復元で置き換えます。
+
+## 通信
+
+ユーザーが開始した一覧取得・現在状態確認・着替え操作は `https://api.vrchat.cloud/api/1/` に通信します。`vrchat.com` のAPI互換URLからの転送にも対応します。ログイン済みブラウザのセッションCookieはブラウザによって付与されます。拡張機能はパスワード・認証コード・Cookie値・認証トークンを要求、読み取り、保存しません。
+
+画像表示はVRChatまたは取り込んだバックアップのHTTPS画像URLへ通信し、画像配信先はIPアドレスなど通常のアクセス情報を受け取ります。認証情報を含む画像URLは取り込めません。
+
+開発者へのデータ送信、解析、広告、外部実行スクリプトはありません。ユーザーが開いた外部リンクにはリンク先の方針が適用されます。
+
+## エクスポートと削除
+
+JSONとCSVには非公開アバターや個人メモが含まれることがあります。共有前に内容を確認してください。PNGには集計グラフが含まれます。
+
+ダッシュボード下部のローカルデータ削除操作で、設定・一覧・個人メタデータ・進捗・復元前データを削除できます。アクセス制限を守るためAPIの待機期限だけは保持します。アンインストールでも拡張ストレージは削除されます。端末に書き出したファイルは別途削除してください。
+
+## 権限
+
+`storage` はローカル保存、`alarms` は開始済み取得の継続・再開に使います。`declarativeNetRequestWithHostAccess` は拡張自身のVRChat API通信に識別用User-Agentを設定します。`https://vrchat.com/*` と `https://api.vrchat.cloud/*` はAPI互換URLと正規APIホストにアクセスするための権限です。定期的な新規収集や一般ページへのスクリプト挿入はありません。
+
+## English
+
+This unofficial extension stores avatar metadata, account/current-avatar IDs, favorites, local notes/tags/rules, settings, fetch checkpoints and one pre-restore snapshot in Chrome's local extension storage. It has no analytics, advertising or developer-operated data server, and does not use Chrome Sync.
+
+User-started operations communicate with `https://api.vrchat.cloud/api/1/` using the browser's existing session. API redirects from vrchat.com are also permitted. The extension never asks for, reads or saves passwords, authentication codes, cookie values or tokens. Image rendering requests HTTPS URLs supplied by VRChat or an imported backup; hosts receive ordinary network information such as your IP address. Changing avatars changes the logged-in account's selected avatar.
+
+Exports can contain private avatar information and personal notes. Local-data deletion removes saved content, checkpoints and snapshots, retaining only the API cooldown timestamp. Uninstalling clears extension storage. Exported files remain on your device until you delete them.
+
+連絡先 / Contact: [honomin3 on GitHub](https://github.com/honomin3)

@@ -1,0 +1,47 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createClient, retryAfterTime } = require("../../api.js");
+const S = require("../../shared.js");
+const { memoryStorage } = require("../helpers.cjs");
+const response = (status, value, retryAfter = null) => ({ status, ok: status >= 200 && status < 300,
+  headers: { get: () => retryAfter }, json: async () => value });
+test("requests go directly to the canonical VRChat API with the browser session", async () => {
+  const calls = [];
+  const client = createClient({ storage: memoryStorage(), fetchImpl: async (url, options) => {
+    calls.push({ url, options }); return response(200, []);
+  } });
+  await client.request("/avatars?n=100");
+  assert.equal(calls[0].url, "https://api.vrchat.cloud/api/1/avatars?n=100");
+  assert.equal(calls[0].options.credentials, "include");
+});
+test("API serializes and spaces requests including across client restarts", async () => {
+  const storage = memoryStorage(); let clock = 100000; const times = [];
+  const config = { storage, now: () => clock, sleep: async (ms) => { clock += ms; }, random: () => 0,
+    fetchImpl: async () => { times.push(clock); return response(200, []); } };
+  const a = createClient(config);
+  await Promise.all([a.request("/avatars?n=100"), a.request("/favorites?type=avatar")]);
+  await createClient(config).request("/avatars?n=100");
+  assert.deepEqual(times, [100000, 101100, 102200]);
+});
+test("429 honors Retry-After and prevents immediate manual retries", async () => {
+  const storage = memoryStorage(); let calls = 0;
+  const client = createClient({ storage, now: () => 100000, fetchImpl: async () => { calls++; return response(429, {}, "90"); } });
+  await assert.rejects(client.request("/avatars?n=100"), (e) => e.status === 429 && e.retryAt === 190000);
+  await assert.rejects(client.request("/avatars?n=100"), (e) => e.retryAt === 190000);
+  assert.equal(calls, 1); assert.equal(storage.data[S.KEYS.rate].blockedUntil, 190000);
+  assert.equal(retryAfterTime("Thu, 01 Jan 1970 00:04:00 GMT", 100000), 240000);
+});
+test("API shape changes, bad JSON, 401 and server errors remain errors", async () => {
+  for (const [res, predicate] of [[response(200, {}), (e) => /shape/.test(e.message)], [response(401, {}), (e) => e.status === 401],
+    [response(503, {}), (e) => e.retryable], [{ ...response(200, []), json: async () => { throw Error(); } }, (e) => /Invalid API/.test(e.message)]]) {
+    const client = createClient({ storage: memoryStorage(), fetchImpl: async () => res });
+    await assert.rejects(client.request("/avatars?n=100"), predicate);
+  }
+});
+test("client rejects arbitrary hosts and unsupported write endpoints", async () => {
+  let calls = 0;
+  const client = createClient({ storage: memoryStorage(), fetchImpl: async () => { calls++; } });
+  for (const path of ["https://example.com/", "//evil.test/", "/users/anything"]) await assert.rejects(client.request(path));
+  await assert.rejects(client.request("/avatars?n=100", { method: "PUT" }));
+  assert.equal(calls, 0);
+});

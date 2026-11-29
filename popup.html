@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VRChat Avatar Dashboard</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --text: #202124;
+      --text-muted: #5f6368;
+      --border: #dadce0;
+      --chip-bg: #f1f3f4;
+      --accent: #1a73e8;
+      --accent-soft: #e8f0fe;
+      --public-text: #137333;
+      --private-text: #c5221f;
+      --error: #d93025;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #141517;
+        --surface: #1e1f22;
+        --text: #e8eaed;
+        --text-muted: #9aa0a6;
+        --border: #353840;
+        --chip-bg: #2b2e35;
+        --accent: #8ab4f8;
+        --accent-soft: rgba(138, 180, 248, 0.16);
+        --public-text: #81c995;
+        --private-text: #f28b82;
+        --error: #f28b82;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #141517;
+      --surface: #1e1f22;
+      --text: #e8eaed;
+      --text-muted: #9aa0a6;
+      --border: #353840;
+      --chip-bg: #2b2e35;
+      --accent: #8ab4f8;
+      --accent-soft: rgba(138, 180, 248, 0.16);
+      --public-text: #81c995;
+      --private-text: #f28b82;
+      --error: #f28b82;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      width: 320px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 14px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .fetched-at {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .summary-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .total-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .total-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .total-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .stat-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 8px;
+      background-color: var(--bg);
+      border-radius: 6px;
+      font-size: 12px;
+    }
+
+    .stat-label { color: var(--text-muted); }
+
+    .stat-num {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-num.public { color: var(--public-text); }
+    .stat-num.private { color: var(--private-text); }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn-primary {
+      color: #ffffff;
+      background-color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    .btn-primary:hover:not(:disabled) { opacity: 0.9; }
+
+    .btn-secondary {
+      color: var(--text);
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    #statusMsg {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      min-height: 16px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    #statusMsg.error {
+      color: var(--error);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>VRChat Avatar Dashboard</h1>
+    <span id="fetchedAt" class="fetched-at">未取得</span>
+  </div>
+
+  <div class="summary-card">
+    <div class="total-row">
+      <span id="totalLabel" class="total-label">アップロード済み合計</span>
+      <span id="totalCount" class="total-value">-</span>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-item">
+        <span class="stat-label">Public</span>
+        <span id="publicCount" class="stat-num public">-</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Private</span>
+        <span id="privateCount" class="stat-num private">-</span>
+      </div>
+      <div class="stat-item">
+        <span id="pcLabel" class="stat-label">PC対応</span>
+        <span id="pcCount" class="stat-num">-</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Android/Quest</span>
+        <span id="androidCount" class="stat-num">-</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="button" id="countBtn" class="btn-primary">最新をカウント（API取得）</button>
+    <button type="button" id="openDashboardBtn" class="btn-secondary">ダッシュボードを開く</button>
+  </div>
+
+  <div id="statusMsg" role="status" aria-live="polite"></div>
+  <section id="fetchJobPanel" hidden style="margin-top:10px;font-size:12px;line-height:1.6;">
+    <div id="fetchJobStatus" role="status" aria-live="polite"></div>
+    <button type="button" id="pauseFetchBtn" class="btn-secondary" hidden>一時停止</button>
+    <button type="button" id="resumeFetchBtn" class="btn-secondary" hidden>再開</button>
+  </section>
+  <p style="margin:10px 0 0;font-size:11px;"><a href="privacy.html" target="_blank" rel="noopener">プライバシー / Privacy</a></p>
+
+  <script src="shared.js"></script>
+  <script src="job-ui.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

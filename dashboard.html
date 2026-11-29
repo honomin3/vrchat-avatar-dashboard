@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="icons/icon32.png" type="image/png">
+  <title>VRChat Avatar Dashboard</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --text: #202124;
+      --text-muted: #5f6368;
+      --border: #dadce0;
+      --chip-bg: #f1f3f4;
+      --accent: #1a73e8;
+      --accent-soft: #e8f0fe;
+      --accent-hover: #d2e3fc;
+      --public-bg: #e6f4ea;
+      --public-text: #137333;
+      --private-bg: #fce8e6;
+      --private-text: #c5221f;
+      --error: #d93025;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #141517;
+        --surface: #1e1f22;
+        --text: #e8eaed;
+        --text-muted: #9aa0a6;
+        --border: #353840;
+        --chip-bg: #2b2e35;
+        --accent: #8ab4f8;
+        --accent-soft: rgba(138, 180, 248, 0.16);
+        --accent-hover: rgba(138, 180, 248, 0.28);
+        --public-bg: rgba(52, 168, 83, 0.22);
+        --public-text: #81c995;
+        --private-bg: rgba(234, 67, 53, 0.22);
+        --private-text: #f28b82;
+        --error: #f28b82;
+        --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #141517;
+      --surface: #1e1f22;
+      --text: #e8eaed;
+      --text-muted: #9aa0a6;
+      --border: #353840;
+      --chip-bg: #2b2e35;
+      --accent: #8ab4f8;
+      --accent-soft: rgba(138, 180, 248, 0.16);
+      --accent-hover: rgba(138, 180, 248, 0.28);
+      --public-bg: rgba(52, 168, 83, 0.22);
+      --public-text: #81c995;
+      --private-bg: rgba(234, 67, 53, 0.22);
+      --private-text: #f28b82;
+      --error: #f28b82;
+      --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    #metaInfo { font-size: 12px; color: var(--text-muted); }
+    #metaInfo.error { color: var(--error); font-weight: 600; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .action-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+      background-color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .action-btn:hover:not(:disabled) { opacity: 0.9; }
+    .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .secondary-btn {
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      background-color: var(--chip-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .secondary-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .secondary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #searchInput {
+      flex: 1 1 220px;
+      min-width: 180px;
+      padding: 6px 10px;
+      font-size: 13px;
+      color: var(--text);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      outline: none;
+    }
+
+    #searchInput:focus { border-color: var(--accent); }
+
+    select {
+      padding: 6px 8px;
+      font-size: 12px;
+      color: var(--text);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select:focus { border-color: var(--accent); }
+
+    main {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 16px 20px 40px;
+    }
+
+    #currentAvatarBanner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .current-avatar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .current-avatar-thumb {
+      width: 56px;
+      height: 42px;
+      border-radius: 6px;
+      background-color: var(--chip-bg);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .current-avatar-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .current-avatar-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .current-avatar-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--public-text);
+    }
+
+    .current-avatar-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--public-text);
+    }
+
+    #currentAvatarName {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #currentAvatarDesc {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    #currentAvatarMeta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .current-avatar-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    #keywordPanel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    #trendPanel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .trend-panel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    #trendPanel.collapsed .trend-panel-top { margin-bottom: 0; }
+    #trendPanel.collapsed .kw-toggle-arrow { transform: rotate(-90deg); }
+    #trendPanel.collapsed .trend-panel-controls,
+    #trendPanel.collapsed .trend-canvas-wrap,
+    #trendPanel.collapsed .trend-legend { display: none !important; }
+
+    #trendPanelSummary {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 4px;
+    }
+
+    .trend-panel-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .trend-check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .trend-legend {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .trend-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .trend-swatch-bar {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background-color: var(--accent);
+      opacity: 0.78;
+    }
+
+    .trend-swatch-line {
+      width: 14px;
+      height: 3px;
+      border-radius: 999px;
+      background-color: #34a853;
+    }
+
+    .trend-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 220px;
+    }
+
+    #trendCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+
+    #trendTooltip {
+      display: none;
+      position: absolute;
+      pointer-events: none;
+      z-index: 10;
+      padding: 6px 10px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--text);
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+      white-space: nowrap;
+    }
+
+    .trend-empty {
+      display: none;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    .keyword-panel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .keyword-panel-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 4px;
+      margin: -2px -4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .keyword-panel-toggle:hover { background-color: var(--chip-bg); }
+
+    .kw-toggle-arrow {
+      display: inline-block;
+      font-size: 10px;
+      color: var(--text-muted);
+      transition: transform 0.15s ease;
+    }
+
+    #keywordPanel.collapsed .kw-toggle-arrow { transform: rotate(-90deg); }
+
+    #keywordPanelSummary {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 4px;
+    }
+
+    #keywordPanel.collapsed .keyword-panel-top { margin-bottom: 0; }
+    #keywordPanel.collapsed .keyword-panel-controls,
+    #keywordPanel.collapsed #keywordChips,
+    #keywordPanel.collapsed #keywordSuggestions,
+    #keywordPanel.collapsed #keywordChart { display: none !important; }
+
+    .keyword-panel-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .keyword-form { display: flex; align-items: center; gap: 6px; }
+
+    #keywordInput {
+      width: 260px;
+      max-width: 100%;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--text);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      outline: none;
+    }
+
+    #keywordInput:focus { border-color: var(--accent); }
+    .kw-chart-actions { display: flex; gap: 6px; }
+
+    .kw-action-btn {
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .kw-action-btn:hover:not(:disabled) { background-color: var(--accent-hover); }
+    .kw-action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    #keywordChips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .keyword-empty { font-size: 12px; color: var(--text-muted); }
+
+    .kw-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--text);
+      background-color: var(--chip-bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .kw-chip:hover { border-color: var(--accent); }
+    .kw-chip.active {
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .kw-count { font-size: 11px; color: var(--text-muted); }
+    .kw-chip.active .kw-count { color: var(--accent); }
+    .kw-alias-badge { font-size: 10px; opacity: 0.75; }
+
+    .kw-edit, .kw-del {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      padding: 0;
+      font-size: 11px;
+      line-height: 1;
+      color: inherit;
+      opacity: 0.7;
+      background: transparent;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .kw-edit:hover, .kw-del:hover { opacity: 1; background-color: rgba(128, 128, 128, 0.25); }
+
+    #keywordSuggestions { display: none; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .kw-suggest-label { font-size: 11px; color: var(--text-muted); margin-right: 2px; }
+
+    .kw-suggest-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      font-size: 11px;
+      color: var(--text-muted);
+      background-color: transparent;
+      border: 1px dashed var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .kw-suggest-chip:hover { color: var(--accent); border-color: var(--accent); background-color: var(--accent-soft); }
+
+    .kw-mode-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .kw-mode-btn:hover { background-color: var(--accent-hover); }
+
+    #keywordChart {
+      display: none;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kw-bar-row {
+      display: grid;
+      grid-template-columns: minmax(80px, 140px) 1fr 92px;
+      align-items: center;
+      gap: 10px;
+      padding: 3px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    .kw-bar-row:hover { background-color: var(--chip-bg); }
+    .kw-bar-row.active { background-color: var(--accent-soft); }
+
+    .kw-bar-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kw-bar-row.unclassified .kw-bar-label { color: var(--text-muted); }
+
+    .kw-bar-track {
+      width: 100%;
+      height: 10px;
+      background-color: var(--chip-bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .kw-bar-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease; }
+
+    .kw-bar-value {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .kw-bar-row.active .kw-bar-label,
+    .kw-bar-row.active .kw-bar-value { color: var(--accent); font-weight: 600; }
+
+    .result-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    #resultCount { font-size: 13px; color: var(--text-muted); }
+    .result-bar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    #selectModeBtn.active { color: #ffffff; background-color: var(--accent); border-color: var(--accent); }
+
+    .view-toggle {
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      background-color: var(--chip-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .view-mode-btn {
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .view-mode-btn:hover:not(.active) { color: var(--text); }
+    .view-mode-btn.active { color: #ffffff; background-color: var(--accent); }
+
+    #bulkBar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      background-color: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    #bulkBar.open { display: flex; }
+    .bulk-left, .bulk-right { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    #bulkCount { font-size: 13px; font-weight: 600; color: var(--accent); min-width: 82px; }
+
+    #bulkTagInput {
+      width: 240px;
+      max-width: 100%;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--text);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      outline: none;
+    }
+
+    #bulkTagInput:focus { border-color: var(--accent); }
+    #bulkStatus { font-size: 12px; color: var(--text-muted); }
+
+    .bulk-tag-suggestions {
+      display: none;
+      flex-basis: 100%;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .bulk-tag-suggestions.visible { display: flex; }
+    .bulk-tag-label { font-size: 11px; color: var(--text-muted); margin-right: 2px; }
+
+    .bulk-tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      font-size: 11px;
+      color: var(--text);
+      background-color: var(--chip-bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .bulk-tag-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .bulk-tag-chip.active { color: #ffffff; background-color: var(--accent); border-color: var(--accent); }
+    .bulk-tag-count { font-size: 10px; opacity: 0.75; }
+
+    .bulk-note-row {
+      display: flex;
+      flex-basis: 100%;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    #bulkNoteInput {
+      flex: 1 1 260px;
+      min-width: 180px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--text);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      outline: none;
+    }
+
+    #bulkNoteInput:focus { border-color: var(--accent); }
+
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    .card:hover { border-color: var(--accent); }
+
+    .thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background-color: var(--chip-bg);
+      overflow: hidden;
+    }
+
+    .thumb-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .thumb-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .status-badge.public { background-color: var(--public-bg); color: var(--public-text); }
+    .status-badge.private { background-color: var(--private-bg); color: var(--private-text); }
+
+    .wearing-badge {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #ffffff;
+      background-color: var(--accent);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .fav-badge {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #5f3d00;
+      background-color: #fbbc04;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .card.wearing {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), var(--shadow);
+    }
+
+    .select-check {
+      display: none;
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background-color: rgba(0, 0, 0, 0.45);
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    #grid.select-mode .select-check { display: flex; }
+    #grid.select-mode .card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+    #grid.select-mode .card.selected .select-check { background-color: var(--accent); border-color: var(--accent); }
+
+    .card-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      text-decoration: none;
+      word-break: break-word;
+    }
+
+    .card-title:hover { color: var(--accent); text-decoration: underline; }
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+
+    .chip {
+      padding: 2px 7px;
+      font-size: 11px;
+      color: var(--text-muted);
+      background-color: var(--chip-bg);
+      border-radius: 999px;
+    }
+
+    .chip.custom-tag { color: var(--accent); background-color: var(--accent-soft); }
+    .chip.has-note { border: 1px solid var(--border); }
+    .chip.fav-chip { color: #8a5a00; background-color: rgba(251, 188, 4, 0.22); }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .chip.fav-chip { color: #fdd663; background-color: rgba(251, 188, 4, 0.2); }
+    }
+    :root[data-theme="dark"] .chip.fav-chip { color: #fdd663; background-color: rgba(251, 188, 4, 0.2); }
+
+    .card-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .card-footer {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .card-footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: auto;
+    }
+
+    .copy-id-btn,
+    .wear-btn {
+      padding: 3px 8px;
+      font-size: 11px;
+      color: var(--text);
+      background-color: var(--chip-bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .copy-id-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .wear-btn {
+      font-weight: 600;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border-color: transparent;
+    }
+
+    .wear-btn:hover:not(:disabled) { background-color: var(--accent-hover); }
+
+    .wear-btn.wearing {
+      color: var(--public-text);
+      background-color: var(--public-bg);
+      cursor: default;
+    }
+
+    .wear-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    #grid.compact { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+    #grid.compact .card { border-radius: 8px; }
+    #grid.compact .status-badge { top: 5px; left: 5px; padding: 1px 6px; font-size: 10px; }
+    #grid.compact .wearing-badge { bottom: 5px; left: 5px; padding: 1px 6px; font-size: 9px; }
+    #grid.compact .fav-badge { bottom: 5px; right: 5px; padding: 1px 5px; font-size: 10px; }
+    #grid.compact .select-check { top: 5px; right: 5px; width: 18px; height: 18px; font-size: 11px; }
+    #grid.compact .card-body { padding: 7px 8px 8px; gap: 4px; }
+    #grid.compact .card-title {
+      font-size: 12px;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    #grid.compact .chip { font-size: 10px; padding: 1px 5px; }
+    #grid.compact .card-desc { display: none; }
+    #grid.compact .card-footer {
+      padding-top: 5px;
+      font-size: 10px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+    #grid.compact .card-footer-actions { width: 100%; margin-left: 0; }
+    #grid.compact .copy-id-btn,
+    #grid.compact .wear-btn { flex: 1; padding: 2px 5px; font-size: 10px; text-align: center; }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--text-muted);
+      background-color: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    .load-more-wrap { display: flex; justify-content: center; margin-top: 18px; }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: rgba(0, 0, 0, 0.65);
+      padding: 20px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title { margin: 0; font-size: 16px; font-weight: 600; word-break: break-word; }
+    .modal-header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .modal-nav-btn, .modal-close-btn {
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background-color: var(--chip-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .modal-nav-btn:hover:not(:disabled), .modal-close-btn:hover { color: var(--text); border-color: var(--accent); }
+    .modal-nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .modal-image-wrap {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 360px;
+      background-color: var(--chip-bg);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-image { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .modal-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .modal-status-badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .modal-status-badge.public { background-color: var(--public-bg); color: var(--public-text); }
+    .modal-status-badge.private { background-color: var(--private-bg); color: var(--private-text); }
+    .modal-section-label { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+
+    .modal-desc {
+      margin: 0;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .modal-desc.empty { color: var(--text-muted); font-style: italic; }
+
+    .modal-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 8px;
+    }
+
+    .modal-meta-item {
+      padding: 8px 10px;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .modal-meta-val {
+      font-size: 12px;
+      color: var(--text);
+      word-break: break-all;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .modal-note-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .modal-input, .modal-textarea {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      outline: none;
+    }
+
+    .modal-input:focus, .modal-textarea:focus { border-color: var(--accent); }
+    .modal-textarea { min-height: 84px; resize: vertical; line-height: 1.5; }
+    .modal-save-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .modal-save-status { font-size: 11px; color: var(--text-muted); }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .modal-link-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+      background-color: var(--accent);
+      border-radius: 6px;
+      text-decoration: none;
+    }
+
+    .modal-link-btn:hover { opacity: 0.9; }
+
+    .tag-manager-tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .tag-manager-tab {
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background-color: var(--chip-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .tag-manager-tab:hover:not(.active) { color: var(--text); border-color: var(--accent); }
+    .tag-manager-tab.active { color: #ffffff; background-color: var(--accent); border-color: var(--accent); }
+
+    .tag-manager-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .tag-manager-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .tag-manager-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .tag-manager-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .tag-manager-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .tag-manager-checkbox { width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; }
+
+    .tag-manager-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      background: transparent;
+      border: none;
+      padding: 0;
+      text-align: left;
+      cursor: pointer;
+      word-break: break-word;
+    }
+
+    .tag-manager-name:hover { text-decoration: underline; }
+    .tag-manager-count { font-size: 11px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+    .tag-manager-row-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .tag-manager-btn {
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background-color: var(--chip-bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .tag-manager-btn:hover:not(:disabled) { color: var(--text); border-color: var(--accent); }
+    .tag-manager-btn.danger:hover:not(:disabled) { color: var(--error); border-color: var(--error); }
+    .tag-manager-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .tag-manager-empty { text-align: center; padding: 28px 12px; font-size: 13px; color: var(--text-muted); }
+    .tag-manager-footer { justify-content: space-between; }
+    #tagManagerStatus { font-size: 12px; color: var(--text-muted); }
+
+    .auto-rule-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+      padding: 10px;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    @media (max-width: 600px) { .auto-rule-form { grid-template-columns: 1fr; } }
+
+    .auto-rule-options {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 0;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .auto-rule-check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .auto-rule-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .auto-rule-row.disabled { opacity: 0.55; }
+    .auto-rule-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+    .auto-rule-cond { font-size: 12px; color: var(--text); word-break: break-word; }
+    .auto-rule-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .auto-rule-match { font-size: 11px; color: var(--text-muted); }
+
+    .undo-toast {
+      display: none;
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 200;
+      align-items: center;
+      gap: 10px;
+      max-width: calc(100vw - 40px);
+      padding: 10px 14px;
+      background-color: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      font-size: 13px;
+    }
+
+    .undo-toast.open { display: flex; }
+    .undo-toast-msg { word-break: break-word; }
+
+    .undo-toast-btn {
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+      background-color: var(--accent);
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .undo-toast-btn:hover { opacity: 0.9; }
+
+    .undo-toast-close {
+      padding: 2px 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .undo-toast-close:hover { color: var(--text); background-color: var(--chip-bg); }
+    [hidden] { display: none !important; }
+    .notice { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 14px 18px; margin-bottom: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+    .notice > span { flex: 1; min-width: 200px; overflow-wrap: anywhere; }
+    .error-notice { border-color: #d93025; }
+    .app-footer { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 16px; padding: 24px; font-size: 12px; color: var(--text-muted); }
+    .app-footer a { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="title-group">
+        <h1>VRChat Avatar Dashboard</h1>
+        <span id="metaInfo">読み込み中...</span>
+      </div>
+      <div class="header-actions">
+        <select id="themeSelect" aria-label="テーマ切替">
+          <option value="system">テーマ: システム</option>
+          <option value="light">テーマ: ライト</option>
+          <option value="dark">テーマ: ダーク</option>
+        </select>
+        <select id="langSelect" aria-label="言語切替">
+          <option value="ja">日本語</option>
+          <option value="en">English</option>
+        </select>
+        <button type="button" id="refreshBtn" class="action-btn">最新を取得</button>
+        <button type="button" id="csvBtn" class="secondary-btn" disabled>CSV出力</button>
+        <button type="button" id="exportJsonBtn" class="secondary-btn">JSON保存</button>
+        <button type="button" id="importJsonBtn" class="secondary-btn">JSON復元</button>
+        <input type="file" id="importJsonFile" accept="application/json,.json" hidden>
+      </div>
+    </div>
+
+    <div class="controls">
+      <input type="search" id="searchInput" placeholder="名前・説明・ID・タグ・メモ・お気に入りで検索..." aria-label="アバター検索">
+      <select id="statusFilter" aria-label="公開状態フィルタ">
+        <option value="all">公開状態: すべて</option>
+        <option value="public">Publicのみ</option>
+        <option value="private">Privateのみ</option>
+      </select>
+      <select id="platformFilter" aria-label="プラットフォームフィルタ">
+        <option value="all">プラットフォーム: すべて</option>
+        <option value="PC">PC対応</option>
+        <option value="Android">Android / Quest対応</option>
+        <option value="iOS">iOS対応</option>
+      </select>
+      <select id="unityFilter" aria-label="Unityバージョンフィルタ">
+        <option value="all">Unity: すべて</option>
+      </select>
+      <select id="yearFilter" aria-label="作成年フィルタ">
+        <option value="all">作成年: すべて</option>
+      </select>
+      <select id="staleFilter" aria-label="未更新期間フィルタ">
+        <option value="all">未更新期間: すべて</option>
+        <option value="180">半年以上未更新</option>
+        <option value="365">1年以上未更新</option>
+        <option value="730">2年以上未更新</option>
+      </select>
+      <select id="favoriteFilter" aria-label="Favoriteフィルタ">
+        <option value="all">Favorite: すべて</option>
+      </select>
+      <select id="tagFilter" aria-label="カスタムタグフィルタ">
+        <option value="all">タグ: すべて</option>
+      </select>
+      <button type="button" id="openTagManagerBtn" class="secondary-btn">タグ管理</button>
+      <select id="sortSelect" aria-label="並び替え">
+        <option value="updated_desc">更新日が新しい順</option>
+        <option value="updated_asc">更新日が古い順</option>
+        <option value="created_desc">作成日が新しい順</option>
+        <option value="created_asc">作成日が古い順</option>
+        <option value="name_asc">名前順 (A→Z)</option>
+        <option value="name_desc">名前順 (Z→A)</option>
+      </select>
+      <button type="button" id="resetFiltersBtn" class="secondary-btn" disabled>リセット</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="storageErrorBanner" class="notice error-notice" role="alert" hidden>
+      <span id="storageErrorText"></span>
+      <button type="button" id="retryStorageBtn" class="secondary-btn">保存を再試行</button>
+    </section>
+    <section id="fetchJobPanel" class="notice" hidden>
+      <span id="fetchJobStatus" role="status" aria-live="polite"></span>
+      <button type="button" id="pauseFetchBtn" class="secondary-btn" hidden>一時停止</button>
+      <button type="button" id="resumeFetchBtn" class="secondary-btn" hidden>再開</button>
+    </section>
+    <section id="currentAvatarBanner" aria-label="現在着用中のアバター">
+      <div class="current-avatar-left">
+        <div id="currentAvatarThumb" class="current-avatar-thumb">未取得</div>
+        <div class="current-avatar-info">
+          <div class="current-avatar-label">
+            <span class="current-avatar-dot" aria-hidden="true"></span>
+            <span id="currentAvatarHeading">現在着用中のアバター</span>
+          </div>
+          <div id="currentAvatarName">未取得（「最新を取得」または「現在状態を確認」を実行）</div>
+          <div id="currentAvatarDesc" hidden></div>
+          <div id="currentAvatarMeta"></div>
+        </div>
+      </div>
+      <div class="current-avatar-actions">
+        <button type="button" id="syncCurrentAvatarBtn" class="secondary-btn">現在状態を確認</button>
+        <button type="button" id="currentAvatarDetailBtn" class="secondary-btn" hidden>詳細を見る</button>
+        <a id="currentAvatarLink" class="secondary-btn" target="_blank" rel="noopener noreferrer" hidden style="text-decoration:none;">公式ページ</a>
+      </div>
+    </section>
+
+    <section id="trendPanel" aria-label="アップロード推移グラフパネル">
+      <div class="trend-panel-top">
+        <button type="button" id="toggleTrendPanelBtn" class="keyword-panel-toggle" aria-expanded="true">
+          <span class="kw-toggle-arrow" aria-hidden="true">▼</span>
+          <span id="trendPanelTitleText">アップロード推移グラフ</span>
+          <span id="trendPanelSummary"></span>
+        </button>
+        <div class="trend-panel-controls">
+          <select id="trendGranularitySelect" aria-label="推移グラフの集計単位">
+            <option value="month">月別</option>
+            <option value="year">年別</option>
+          </select>
+          <select id="trendMetricSelect" aria-label="推移グラフの表示形式">
+            <option value="both">追加数 ＋ 累計</option>
+            <option value="added">追加数のみ（棒）</option>
+            <option value="cumulative">累計数のみ（折れ線）</option>
+          </select>
+          <label class="trend-check-label" title="ONにすると現在の検索・フィルタ結果のみで推移を集計します">
+            <input type="checkbox" id="trendFilterSyncCheckbox">
+            <span id="trendFilterSyncLabel">フィルタ反映</span>
+          </label>
+          <div class="kw-chart-actions">
+            <button type="button" id="copyTrendPngBtn" class="kw-action-btn" disabled>画像コピー</button>
+            <button type="button" id="saveTrendPngBtn" class="kw-action-btn" disabled>PNG保存</button>
+          </div>
+        </div>
+      </div>
+      <div id="trendLegend" class="trend-legend">
+        <span class="trend-legend-item"><span class="trend-swatch-bar"></span><span id="trendLegendBarText">期間ごとの追加数（左軸）</span></span>
+        <span class="trend-legend-item"><span class="trend-swatch-line"></span><span id="trendLegendLineText">累計アバター数（右軸）</span></span>
+        <span id="trendLegendHintText">※ グラフをクリックすると該当の作成年で絞り込めます</span>
+      </div>
+      <div id="trendCanvasWrap" class="trend-canvas-wrap">
+        <canvas id="trendCanvas" aria-label="アップロード数・累計数の推移グラフ"></canvas>
+        <div id="trendTooltip" role="tooltip"></div>
+        <div id="trendEmpty" class="trend-empty">作成日時データがあるアバターがありません。</div>
+      </div>
+    </section>
+
+    <section id="keywordPanel" aria-label="キーワード別集計パネル">
+      <div class="keyword-panel-top">
+        <button type="button" id="toggleKeywordPanelBtn" class="keyword-panel-toggle" aria-expanded="true">
+          <span class="kw-toggle-arrow" aria-hidden="true">▼</span>
+          <span id="keywordPanelTitleText">キーワード別集計</span>
+          <span id="keywordPanelSummary"></span>
+        </button>
+        <div class="keyword-panel-controls">
+          <div class="keyword-form">
+            <input type="text" id="keywordInput" placeholder="例: しなの, Shinano（カンマ区切りで表記ゆれ登録）">
+            <button type="button" id="addKeywordBtn" class="action-btn">追加</button>
+          </div>
+          <div class="kw-chart-actions">
+            <button type="button" id="copyKwPngBtn" class="kw-action-btn" disabled>画像コピー</button>
+            <button type="button" id="saveKwPngBtn" class="kw-action-btn" disabled>PNG保存</button>
+          </div>
+        </div>
+      </div>
+      <div id="keywordChips"></div>
+      <div id="keywordSuggestions" aria-label="キーワード登録候補"></div>
+      <div id="keywordChart" aria-label="キーワード別構成比グラフ"></div>
+    </section>
+
+    <div class="result-bar">
+      <div id="resultCount"></div>
+      <div class="result-bar-actions">
+        <button type="button" id="selectModeBtn" class="secondary-btn" aria-pressed="false">複数選択</button>
+        <div class="view-toggle" role="group" aria-label="表示密度の切り替え">
+          <button type="button" class="view-mode-btn active" data-view="standard" aria-pressed="true">標準</button>
+          <button type="button" class="view-mode-btn" data-view="compact" aria-pressed="false">コンパクト</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="bulkBar" aria-label="一括タグ操作">
+      <div class="bulk-left">
+        <span id="bulkCount">選択中: 0体</span>
+        <button type="button" id="selectAllFilteredBtn" class="secondary-btn">該当を全選択</button>
+        <button type="button" id="clearSelectionBtn" class="secondary-btn" disabled>選択解除</button>
+        <button type="button" id="bulkCopyIdsBtn" class="secondary-btn" disabled>IDを一括コピー</button>
+        <button type="button" id="bulkCsvBtn" class="secondary-btn" disabled>選択分をCSV出力</button>
+        <button type="button" id="bulkOpenTabsBtn" class="secondary-btn" disabled>公式ページを開く</button>
+      </div>
+      <div class="bulk-right">
+        <input type="text" id="bulkTagInput" placeholder="タグをカンマ区切りで入力（例: 冬服, 改変予定）">
+        <button type="button" id="bulkAddTagBtn" class="action-btn" disabled>タグを一括追加</button>
+        <button type="button" id="bulkRemoveTagBtn" class="secondary-btn" disabled>タグを一括削除</button>
+        <span id="bulkStatus"></span>
+      </div>
+      <div id="bulkTagSuggestions" class="bulk-tag-suggestions" aria-label="既存カスタムタグ候補"></div>
+      <div class="bulk-note-row" aria-label="個人メモの一括操作">
+        <input type="text" id="bulkNoteInput" placeholder="個人メモへ追記する定型文を入力（例: 2026年冬イベント用 / 要ライト調整）">
+        <button type="button" id="bulkAppendNoteBtn" class="action-btn" disabled>メモを一括追記</button>
+        <button type="button" id="bulkClearNoteBtn" class="secondary-btn" disabled>メモを一括クリア</button>
+      </div>
+    </div>
+
+    <div id="grid"></div>
+    <div id="loadMoreWrap" class="load-more-wrap" hidden>
+      <button type="button" id="loadMoreBtn" class="secondary-btn"></button>
+    </div>
+  </main>
+
+  <div id="avatarModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modalTitle" class="modal-title"></h2>
+        <div class="modal-header-actions">
+          <button type="button" id="modalPrevBtn" class="modal-nav-btn" title="前のアバター (←)">←</button>
+          <button type="button" id="modalNextBtn" class="modal-nav-btn" title="次のアバター (→)">→</button>
+          <button type="button" id="modalCloseBtn" class="modal-close-btn" aria-label="閉じる">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="modalImageWrap" class="modal-image-wrap"></div>
+        <div id="modalBadges" class="modal-badges"></div>
+        <div>
+          <div class="modal-section-label">Description</div>
+          <p id="modalDesc" class="modal-desc"></p>
+        </div>
+        <div class="modal-meta-grid">
+          <div class="modal-meta-item">
+            <div id="modalIdLabel" class="modal-section-label">アバターID</div>
+            <div id="modalId" class="modal-meta-val"></div>
+          </div>
+          <div class="modal-meta-item">
+            <div id="modalUpdatedLabel" class="modal-section-label">更新日時</div>
+            <div id="modalUpdated" class="modal-meta-val"></div>
+          </div>
+          <div class="modal-meta-item">
+            <div id="modalCreatedLabel" class="modal-section-label">作成日時</div>
+            <div id="modalCreated" class="modal-meta-val"></div>
+          </div>
+        </div>
+        <div class="modal-note-section">
+          <div>
+            <div id="modalTagsLabel" class="modal-section-label">カスタムタグ（カンマ区切り）</div>
+            <input type="text" id="modalTagsInput" class="modal-input" placeholder="例: メイン, 改変予定, 冬服">
+          </div>
+          <div>
+            <div id="modalNoteLabel" class="modal-section-label">個人メモ</div>
+            <textarea id="modalNoteInput" class="modal-textarea" placeholder="衣装の組み合わせ、改変メモ、使用シーンなど自由に記入..."></textarea>
+          </div>
+          <div class="modal-save-row">
+            <span id="modalSaveStatus" class="modal-save-status">入力すると自動保存されます</span>
+            <button type="button" id="modalClearNoteBtn" class="secondary-btn">メモ・タグをクリア</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="modalCopyIdBtn" class="secondary-btn">IDをコピー</button>
+        <button type="button" id="modalWearBtn" class="action-btn">このアバターに着替える</button>
+        <a id="modalPageLink" class="modal-link-btn" target="_blank" rel="noopener noreferrer">VRChat公式ページを開く</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="tagManagerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tagManagerTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="tagManagerTitle" class="modal-title">カスタムタグ管理</h2>
+        <button type="button" id="closeTagManagerBtn" class="modal-close-btn" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="tag-manager-tabs" role="tablist">
+          <button type="button" id="tabTagsBtn" class="tag-manager-tab active" data-tab="tags" role="tab" aria-selected="true">タグ一覧</button>
+          <button type="button" id="tabRulesBtn" class="tag-manager-tab" data-tab="rules" role="tab" aria-selected="false">自動タグ付けルール</button>
+        </div>
+
+        <div id="tagManagerTagsPane">
+          <div class="tag-manager-toolbar">
+            <span id="tagManagerSummary" class="modal-save-status"></span>
+            <div class="tag-manager-actions">
+              <button type="button" id="tagManagerSelectAllBtn" class="secondary-btn" disabled>すべて選択</button>
+              <button type="button" id="tagManagerBulkDeleteBtn" class="secondary-btn" disabled>選択したタグを削除</button>
+            </div>
+          </div>
+          <div id="tagManagerList" class="tag-manager-list"></div>
+        </div>
+
+        <div id="tagManagerRulesPane" hidden>
+          <div class="auto-rule-form">
+            <div>
+              <div id="ruleKeywordsLabel" class="modal-section-label">条件キーワード（カンマ区切りでOR）</div>
+              <input type="text" id="ruleKeywordsInput" class="modal-input" placeholder="例: しなの, Shinano">
+            </div>
+            <div>
+              <div id="ruleTagsLabel" class="modal-section-label">付与するカスタムタグ（カンマ区切り）</div>
+              <input type="text" id="ruleTagsInput" class="modal-input" placeholder="例: しなの, メイン">
+            </div>
+            <button type="button" id="addAutoRuleBtn" class="action-btn">ルール追加</button>
+          </div>
+
+          <div class="auto-rule-options">
+            <label class="auto-rule-check-label">
+              <input type="checkbox" id="autoRunRulesCheckbox" checked>
+              <span id="autoRunRulesLabel">「最新を取得」時に有効なルールを自動適用</span>
+            </label>
+            <div class="tag-manager-actions">
+              <button type="button" id="importKeywordsToRulesBtn" class="secondary-btn" title="登録済みのキーワード別集計グループ（表記ゆれ含む）をルールとして取り込む" disabled>集計キーワードを取込</button>
+              <button type="button" id="runAllRulesBtn" class="action-btn" disabled>有効なルールを今すぐ実行</button>
+            </div>
+          </div>
+
+          <div id="autoRuleList" class="tag-manager-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer tag-manager-footer">
+        <span id="tagManagerStatus"></span>
+        <button type="button" id="closeTagManagerFooterBtn" class="secondary-btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="undoToast" class="undo-toast" role="status" aria-live="polite">
+    <span id="undoToastMsg" class="undo-toast-msg"></span>
+    <button type="button" id="undoToastBtn" class="undo-toast-btn">元に戻す</button>
+    <button type="button" id="undoToastCloseBtn" class="undo-toast-close" aria-label="閉じる">✕</button>
+  </div>
+
+  <footer class="app-footer">
+    <a href="privacy.html" target="_blank" rel="noopener">プライバシー / Privacy</a>
+    <button type="button" id="rollbackRestoreBtn" class="secondary-btn" hidden>復元前のデータに戻す</button>
+    <button type="button" id="deleteLocalDataBtn" class="secondary-btn">ローカルデータを削除</button>
+    <span id="storageUsage" role="status"></span>
+  </footer>
+  <script src="shared.js"></script>
+  <script src="job-ui.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>
