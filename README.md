@@ -73,7 +73,7 @@ APIはログイン済みWebサイトと同じ `https://vrchat.com/api/1/` に接
 
 User-Agentのアプリ識別子は `VRChatAvatarDashboard/バージョン https://github.com/honomin3` です。背景通信は拡張ID、サイト経由の通信は拡張が付けたリクエスト識別子で限定します。サイト経由ではブラウザのUser-Agentにアプリ識別子を追加します。スクリプト実行はログイン済みVRChatタブで必要なAPIを呼ぶときに行います。Cookieの値を読み取ったり保存したりしません。
 
-この既存セッションの利用方法とUser-Agentへの追記形式について、個別の公式承認は確認できていません。操作範囲や通信量を制限していますが、規約適合やアカウント処分がないことを保証するものではありません。
+拡張からの一覧取得・着替えの両方で、識別用User-Agentが実際に送信されることをローカルHTTPSサーバーと隔離Chromeで検証しています。詳細は [検証記録](docs/TESTING.md) を参照してください。既存セッションの利用方法とUser-Agentへの追記形式について、個別の公式承認は確認できていません。操作範囲や通信量を制限していますが、規約適合やアカウント処分がないことを保証するものではありません。
 
 開発者へのデータ送信、アクセス解析、広告はありません。画像表示時にはAPIやバックアップに記載されたHTTPS画像URLへ通信します。詳細は [プライバシー方針](PRIVACY.md) と拡張機能内のプライバシーページを参照してください。
 
@@ -115,6 +115,8 @@ npm run test:browser
 ```
 
 新しいChrome/ChromiumのDevTools拡張読み込みに対応した環境では `npm run test:extension` で、隔離プロファイルへ実際に拡張を読み込む確認もできます。このテストも通信の応答だけを架空データに置き換え、実アカウントやVRChat APIは使いません。
+
+`npm run test:wire` はローカルHTTPSサーバーで最終的なUser-Agentを受信し、拡張通信だけに識別子が付くことと、着替え要求が1回だけ送られることを確認します。名前解決と一時証明書の指定は隔離Chromeに限定し、VRChatには接続しません。
 
 既存のブラウザを使う場合は `BROWSER_EXECUTABLE`、既存のPlaywrightモジュールを使う場合は `PLAYWRIGHT_MODULE` を指定できます。アイコンの再生成は `node scripts/generate-icons.cjs` です。
 

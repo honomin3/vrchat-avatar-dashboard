@@ -12,7 +12,7 @@ const crc32 = (buffer) => {
 // Allowlisting keeps test profiles, demo data and user exports out of the release ZIP.
 const files = ["manifest.json", "background.js", "shared.js", "api.js", "session-transport.js", "fetch-job.js", "avatar-action.js", "job-ui.js", "popup.html", "popup.js",
   "dashboard.html", "dashboard.js", "privacy.html", "LICENSE", "README.md", "PRIVACY.md", "CHANGELOG.md",
-  "docs/images/dashboard-dark.png", "docs/images/dashboard-light.png", "docs/images/popup.png",
+  "docs/TESTING.md", "docs/images/dashboard-dark.png", "docs/images/dashboard-light.png", "docs/images/popup.png",
   ...[16, 32, 48, 128].map((size) => `icons/icon${size}.png`)];
 const locals = [], central = []; let offset = 0;
 for (const filename of files.sort()) {
