@@ -125,13 +125,19 @@ const manifest = require("../manifest.json");
     const website = await context.newPage();
     await website.goto("https://vrchat.com/home");
     const websiteNetwork = await context.newCDPSession(website);
-    const websiteRequests = [];
+    const websiteRequests = [], websiteWrites = [];
+    let websiteCurrentAvatar = "";
     await websiteNetwork.send("Fetch.enable", { patterns: [{ urlPattern: "https://vrchat.com/api/1/*", requestStage: "Request" }] });
     websiteNetwork.on("Fetch.requestPaused", async ({ requestId, request }) => {
       const url = new URL(request.url);
       assert.equal(url.searchParams.get("vrc_dashboard_client"), id);
       websiteRequests.push(url.pathname);
-      const body = url.pathname.endsWith("/auth/user") ? { id: userId, currentAvatar: "", authToken: "must-not-be-returned" }
+      if (request.method === "PUT") {
+        websiteWrites.push(url.pathname); websiteCurrentAvatar = avatar(2).id;
+        return websiteNetwork.send("Fetch.fulfillRequest", { requestId, responseCode: 204 });
+      }
+      const body = url.pathname.endsWith("/auth/user") ? { id: userId, currentAvatar: websiteCurrentAvatar, authToken: "must-not-be-returned" }
+        : url.pathname === `/api/1/avatars/${avatar(2).id}` ? { ...avatar(2), authorId: userId }
         : url.pathname === "/api/1/avatars" ? [avatar(2)] : [];
       await websiteNetwork.send("Fetch.fulfillRequest", { requestId, responseCode: 200,
         responseHeaders: [{ name: "Content-Type", value: "application/json" }], body: Buffer.from(JSON.stringify(body)).toString("base64") });
@@ -150,10 +156,15 @@ const manifest = require("../manifest.json");
     assert.equal(bridged.vrcAvatarCache.avatars[0].name, "Avatar 2");
     assert.ok(websiteRequests.includes("/api/1/auth/user"));
     assert.ok(websiteRequests.includes("/api/1/avatars"));
+    const selected = await page.evaluate((avatarId) => chrome.runtime.sendMessage({ type: "WEAR_AVATAR", id: avatarId }), avatar(2).id);
+    assert.equal(selected.ok, true); assert.equal(selected.value.verified, true);
+    assert.equal(selected.value.cache.currentAvatarId, avatar(2).id);
+    assert.deepEqual(websiteWrites, [`/api/1/avatars/${avatar(2).id}/select`]);
     assert.deepEqual(errors, []);
     console.log("Actual Chrome CSP: canonical API fetch and vrchat.com-to-api.vrchat.cloud redirect both succeeded with intercepted fixture responses.");
     console.log("Chrome session-domain regression: API client passed simulated authentication using the isolated vrchat.com cookie jar.");
     console.log("Actual Chrome website bridge: a background 401 recovered through a marked request in the logged-in website tab and completed the avatar fetch.");
+    console.log("Actual Chrome website bridge: ownership-checked avatar selection sent one PUT, accepted an empty 204 response and verified the selected avatar.");
     console.log("Actual Chrome extension: installed, scoped User-Agent rule registered, background fetch completed after popup closed, dashboard loaded without JavaScript errors.");
     console.log("Transport used fictional responses in the isolated worker; no live VRChat API calls or real account were used.");
   } finally { await context.close(); }

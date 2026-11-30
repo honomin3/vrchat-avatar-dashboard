@@ -2,7 +2,7 @@
 
 アップロード済みのVRChatアバターを、検索・タグ・メモ・グラフで整理するChrome拡張機能です。
 
-**VRChat社とは関係のない非公式ツールです。** 自分のブラウザでログイン中のVRChatアカウントを使います。パスワードや認証トークンの入力は不要です。
+**VRChat社とは関係のない非公式ツールで、公式の承認・公認は受けていません。** 自分のブラウザでログイン中のVRChatアカウントを使います。パスワードや認証トークンの入力は不要です。
 
 ![ダッシュボードの画面例。架空のデモデータを使用](docs/images/dashboard-dark.png)
 
@@ -18,6 +18,12 @@
 - 日本語・English、ライト・ダーク・システムテーマ
 
 メモ・タグはこの拡張機能内だけの情報です。VRChat上の説明や公開状態は変更しません。「着替える」はVRChatアカウントの選択アバターを変更します。
+
+### 着替え操作
+
+着替えはボタンを押したときだけ実行します。一覧への登録に加え、実行前にAPI上の作者IDと現在のアカウントを確認し、自分のアップロード済みアバターだけを選択します。実行中の重複操作を止め、着替え要求の間隔は20秒以上空けます。待機時刻はブラウザ再起動やローカルデータ削除後も保持します。
+
+着替え要求は1回だけ送り、転送先への自動追従、失敗後の別経路での再送、自動リトライは行いません。成功後は現在のアバターを読み直します。通信結果や反映を確認できなかった場合は、その旨を表示します。再操作する前に「現在状態を確認」または公式サイトで確認してください。読み取り処理には従来の待機・再試行があります。
 
 ## 導入
 
@@ -63,9 +69,11 @@ GitHubのソースZIPから導入する場合、配下にもう一段フォル�
 
 APIはログイン済みWebサイトと同じ `https://vrchat.com/api/1/` に接続し、既存のブラウザセッションを使います。`api.vrchat.cloud` へ転送される場合も通信先を許可しています。Webサイトで使うCookieを別ドメインへコピーする処理はありません。
 
-バックグラウンド通信が401になる環境では、ログイン済みVRChatサイトのタブからAPIを呼ぶ経路に自動で切り替えます。その場合はVRChatサイトのタブを開いたまま取得してください。タブが閉じられた場合は停止し、サイトを開いてから「再開」で続行できます。
+バックグラウンドの読み取り通信が401になる環境では、ログイン済みVRChatサイトのタブからAPIを呼ぶ経路に自動で切り替えます。その場合はVRChatサイトのタブを開いたまま取得してください。タブが閉じられた場合は停止し、サイトを開いてから「再開」で続行できます。
 
 User-Agentのアプリ識別子は `VRChatAvatarDashboard/バージョン https://github.com/honomin3` です。背景通信は拡張ID、サイト経由の通信は拡張が付けたリクエスト識別子で限定します。サイト経由ではブラウザのUser-Agentにアプリ識別子を追加します。スクリプト実行はログイン済みVRChatタブで必要なAPIを呼ぶときに行います。Cookieの値を読み取ったり保存したりしません。
+
+この既存セッションの利用方法とUser-Agentへの追記形式について、個別の公式承認は確認できていません。操作範囲や通信量を制限していますが、規約適合やアカウント処分がないことを保証するものではありません。
 
 開発者へのデータ送信、アクセス解析、広告はありません。画像表示時にはAPIやバックアップに記載されたHTTPS画像URLへ通信します。詳細は [プライバシー方針](PRIVACY.md) と拡張機能内のプライバシーページを参照してください。
 
@@ -80,7 +88,8 @@ User-Agentのアプリ識別子は `VRChatAvatarDashboard/バージョン https:
 | 取得が止まった | 「再開」。回復しない場合は「最新を取得」で新規取得 |
 | 保存エラー | 「保存を再試行」。閉じる前にJSONへ退避し、保存容量を確認 |
 | サムネイルが表示されない | CDN側の認証・URL変更・削除などが考えられます。最新を取得し直す |
-| 着替えが反映されない | 公式サイトで状態を確認。VRChatクライアントへの反映はクライアント側の挙動にも依存します |
+| 着替えの結果が不明 | 連打せず「現在状態を確認」か公式サイトで確認。クライアントへの反映はクライアント側の挙動にも依存します |
+| 着替えの待機中 | 表示された残り時間を待つ。着替え要求の間隔は20秒以上です |
 
 VRChatのAPIは公開仕様が保証されておらず、予告なく変わる場合があります。[VRChat Creator Guidelines](https://hello.vrchat.com/creator-guidelines#api-usage-bots) に従って利用してください。この拡張についてVRChat公式サポートへ問い合わせるのは避け、配布元のIssueを利用してください。
 
@@ -115,7 +124,9 @@ GitHubで公開する際は、`manifest.json` がリポジトリのルートに�
 
 An unofficial Chrome extension to organize your uploaded VRChat avatars with search, local tags and notes, bulk editing, charts and backups. Chrome 120+ is targeted. Extract the release ZIP, open `chrome://extensions`, enable Developer mode and use **Load unpacked** on the directory containing `manifest.json`. Log in at vrchat.com using the same browser profile, then fetch your avatars.
 
-Fetching runs in a checkpointed background job and continues when the popup closes. Personal metadata stays local. Avatar switching changes your VRChat account's selected avatar. JSON/CSV exports may contain private information. Manual installations do not auto-update; export a JSON backup before replacing files in the same folder and reloading the extension.
+Fetching runs in a checkpointed background job and continues when the popup closes. Personal metadata stays local. Avatar switching changes your VRChat account's selected avatar after checking live ownership and the current account. Overlapping changes are blocked and requests are spaced at least 20 seconds apart. Each change sends one PUT without redirect following, fallback after a failed write or automatic retry. Readback confirms the selected avatar; uncertain outcomes are shown without repeating the write. JSON/CSV exports may contain private information. Manual installations do not auto-update; export a JSON backup before replacing files in the same folder and reloading the extension.
+
+This project has no VRChat endorsement. Specific approval for reusing the website session and appending identification to the browser User-Agent has not been confirmed; safeguards do not guarantee policy compliance or freedom from account moderation.
 
 ## ライセンス・連絡先
 

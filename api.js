@@ -17,8 +17,10 @@
     const request = (path, { method = "GET" } = {}) => {
       const task = queue.catch(() => {}).then(async () => {
         // Callers cannot turn this authenticated client into an arbitrary fetch proxy.
-        if (!/^\/(?:auth\/user|avatars(?:\?|\/)|favorite\/groups\?|favorites\?)/.test(path) ||
-            !["GET", "PUT"].includes(method) || (method === "PUT" && !/^\/avatars\/avtr_[0-9a-f-]{36}\/select$/i.test(path))) {
+        const selecting = method === "PUT" && /^\/avatars\/avtr_[0-9a-f-]{36}\/select$/i.test(path);
+        const reading = method === "GET" && (path === "/auth/user" || /^\/avatars\?/.test(path) || /^\/avatars\/avtr_[0-9a-f-]{36}$/i.test(path) ||
+          /^\/favorite\/groups\?type=avatar$/.test(path) || /^\/favorites\?type=avatar(?:&|$)/.test(path));
+        if (!selecting && !reading) {
           throw new ApiError("Unsupported API request");
         }
         await prepare();
@@ -30,19 +32,25 @@
         let response;
         try {
           response = await fetchImpl(`${S.API_BASE}${path}`, {
-            method, credentials: "include", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000)
+            method, credentials: "include", redirect: selecting ? "error" : "follow",
+            headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000)
           });
         } catch (error) {
+          if (selecting) throw new ApiError("着替えの結果を確認できません。再操作する前に現在状態か公式サイトを確認してください。 / Avatar change result unknown; check the current avatar before retrying.");
           if (error.name === "SessionAccessError") throw new ApiError(error.message);
           throw new ApiError("通信に失敗しました。接続を確認して再開してください。 / Network request failed.", { retryable: true });
         }
         if (response.status === 429) {
           const retryAt = retryAfterTime(response.headers.get("Retry-After"), now()) || now() + 60000;
           await storage.set({ [S.KEYS.rate]: { nextAt: retryAt, blockedUntil: retryAt } });
-          throw new ApiError("アクセス制限のため待機します / Rate limited", { status: 429, retryAt, retryable: true });
+          throw new ApiError("アクセス制限のため待機します / Rate limited", { status: 429, retryAt, retryable: !selecting });
         }
         if (response.status === 401) throw new ApiError("vrchat.comにログインしてから再実行してください。 / Please log in at vrchat.com.", { status: 401 });
-        if (!response.ok) throw new ApiError(`VRChat API error (${response.status})`, { status: response.status, retryable: response.status >= 500 });
+        if (!response.ok) throw new ApiError(selecting && response.status >= 500
+          ? `着替えの結果を確認できません（${response.status}）。再操作する前に現在状態を確認してください。 / Avatar change result unknown; check current state.`
+          : `VRChat API error (${response.status})`, { status: response.status, retryable: !selecting && response.status >= 500 });
+        // Selection responses are not cached or needed. A successful PUT needs no JSON parsing.
+        if (selecting) return null;
         let value;
         try { value = await response.json(); }
         catch { throw new ApiError("API応答がJSONではありません / Invalid API response"); }

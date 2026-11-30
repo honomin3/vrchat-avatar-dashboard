@@ -10,7 +10,7 @@ const crc32 = (buffer) => {
   return (crc ^ 0xffffffff) >>> 0;
 };
 // Allowlisting keeps test profiles, demo data and user exports out of the release ZIP.
-const files = ["manifest.json", "background.js", "shared.js", "api.js", "session-transport.js", "fetch-job.js", "job-ui.js", "popup.html", "popup.js",
+const files = ["manifest.json", "background.js", "shared.js", "api.js", "session-transport.js", "fetch-job.js", "avatar-action.js", "job-ui.js", "popup.html", "popup.js",
   "dashboard.html", "dashboard.js", "privacy.html", "LICENSE", "README.md", "PRIVACY.md", "CHANGELOG.md",
   "docs/images/dashboard-dark.png", "docs/images/dashboard-light.png", "docs/images/popup.png",
   ...[16, 32, 48, 128].map((size) => `icons/icon${size}.png`)];

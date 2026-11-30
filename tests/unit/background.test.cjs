@@ -2,9 +2,22 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const S = require("../../shared.js");
 const { createBackground } = require("../background-harness.cjs");
-const { avatar, avatarId } = require("../helpers.cjs");
+const { avatar, avatarId, userId } = require("../helpers.cjs");
 const original = { [S.KEYS.cache]: { avatars: [S.fromApiAvatar(avatar(1))] },
   [S.KEYS.notes]: { [avatarId(1)]: { note: "before", tags: ["main"] } } };
+test("avatar switching validates ownership and updates cached state through the background handler", async () => {
+  const calls = []; let current = "";
+  const bg = await createBackground({ initial: { ...original, [S.KEYS.cache]: { ...original[S.KEYS.cache], ownerId: userId } }, fetchImpl: async (url, options) => {
+    calls.push({ url, method: options.method });
+    if (options.method === "PUT") { current = avatarId(1); return { ok: true, status: 204, headers: { get: () => null } }; }
+    const value = url.endsWith("/auth/user") ? { id: userId, currentAvatar: current } : { ...avatar(1), authorId: userId };
+    return { ok: true, status: 200, headers: { get: () => null }, json: async () => value };
+  } });
+  const result = await bg.dispatch({ type: "WEAR_AVATAR", id: avatarId(1) });
+  assert.equal(result.ok, true); assert.equal(result.value.verified, true);
+  assert.equal(calls.filter((c) => c.method === "PUT").length, 1);
+  assert.equal(bg.storage.data[S.KEYS.cache].currentAvatarId, avatarId(1));
+});
 test("invalid restore never reaches persistent storage", async () => {
   const bg = await createBackground({ initial: original });
   const before = structuredClone(bg.storage.data);
@@ -30,9 +43,10 @@ test("untrusted runtime senders cannot change local data", async () => {
   assert.equal(bg.listener({ type: "CLEAR_DATA" }, { id: "other", url: "https://vrchat.com" }, () => { responded = true; }), false);
   assert.equal(responded, false); assert.equal(bg.storage.data[S.KEYS.notes][avatarId(1)].note, "before");
 });
-test("local deletion removes private data and preserves the API cooldown", async () => {
+test("local deletion removes private data and preserves API and avatar-change cooldowns", async () => {
   const rate = { blockedUntil: 123456789, nextAt: 123456789 };
-  const bg = await createBackground({ initial: { ...original, [S.KEYS.rate]: rate } });
+  const avatarChange = { nextAt: 123456789 };
+  const bg = await createBackground({ initial: { ...original, [S.KEYS.rate]: rate, [S.KEYS.avatarChange]: avatarChange } });
   assert.equal((await bg.dispatch({ type: "CLEAR_DATA" })).ok, true);
-  assert.deepEqual(bg.storage.data, { [S.KEYS.rate]: rate });
+  assert.deepEqual(bg.storage.data, { [S.KEYS.rate]: rate, [S.KEYS.avatarChange]: avatarChange });
 });

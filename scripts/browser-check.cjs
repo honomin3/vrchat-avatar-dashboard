@@ -23,9 +23,16 @@ const demo = () => {
     [S.KEYS.state]: { theme: "light", lang: "ja" }, [S.KEYS.rules]: { rules: [], autoRunOnRefresh: true } };
 };
 (async () => {
-  const bg = await createBackground({ initial: demo(), fetchImpl: async (url) => {
+  const selectionRequests = []; let selectedAvatar = "";
+  const bg = await createBackground({ initial: demo(), fetchImpl: async (url, options) => {
     assert.ok(url.startsWith("https://vrchat.com/api/1/")); await delay(60);
-    const value = url.endsWith("/auth/user") ? { id: userId, currentAvatar: "" } : [];
+    if (options.method === "PUT") {
+      selectionRequests.push(url); selectedAvatar = url.split("/").at(-2);
+      return { ok: true, status: 204, headers: { get: () => null } };
+    }
+    const id = url.match(/\/avatars\/(avtr_[0-9a-f-]+)$/)?.[1];
+    const value = url.endsWith("/auth/user") ? { id: userId, currentAvatar: selectedAvatar }
+      : id ? { ...avatar(Number(id.slice(-12))), authorId: userId } : [];
     return { ok: true, status: 200, headers: { get: () => null }, json: async () => value };
   } });
   // Route fixture pages in memory: no local listener or live network is required.
@@ -103,7 +110,21 @@ const demo = () => {
     await page.locator("#rollbackRestoreBtn").waitFor({ state: "visible" }); await page.locator("#rollbackRestoreBtn").click();
     await until(() => bg.storage.data[S.KEYS.notes]?.[secondId]?.note === "Recover me after quota failure", "rollback restores prior notes");
     await page.locator("#langSelect").selectOption("en"); assert.equal(await page.locator("#refreshBtn").innerText(), "Refresh");
+    await page.locator(".card").nth(1).click();
+    const wearId = await page.locator("#modalId").innerText();
+    await page.locator("#modalWearBtn").click();
+    assert.equal(await page.locator(".wear-btn:not([disabled])").count(), 0);
+    await until(() => bg.storage.data[S.KEYS.cache]?.currentAvatarId === wearId, "avatar selection readback");
+    await until(async () => (await page.locator("#modalWearBtn").innerText()) === "Currently Wearing", "selected avatar button state");
+    assert.equal(await page.locator("#modalWearBtn").isDisabled(), true);
+    assert.equal(selectionRequests.length, 1);
+    await page.locator("#modalCloseBtn").click();
+    await until(async () => (await page.locator(".wear-btn:not([disabled])").count()) > 0, "wear controls are released after selection");
+    await page.locator(".card").nth(2).locator(".wear-btn").click();
+    await until(async () => (await page.locator("#undoToast").innerText()).includes("Please wait"), "rapid repeated change is stopped");
+    assert.equal(selectionRequests.length, 1);
     console.log("Browser: rapid navigation, failed-save recovery/export, invalid/valid restore, rollback and English UI passed.");
+    console.log("Browser: avatar selection, disabled duplicate controls, verified wearing state and persistent cooldown passed.");
     const popup = await context.newPage(); await popup.goto(base + "/popup.html");
     await popup.locator("#countBtn").click(); await popup.close();
     await until(() => bg.storage.data[S.KEYS.job]?.status === "complete", "background fetch continues after popup closes");

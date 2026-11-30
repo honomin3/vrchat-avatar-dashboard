@@ -1,5 +1,5 @@
 "use strict";
-importScripts("shared.js", "api.js", "session-transport.js", "fetch-job.js");
+importScripts("shared.js", "api.js", "session-transport.js", "fetch-job.js", "avatar-action.js");
 
 const S = VrcDashboard;
 const storage = chrome.storage.local;
@@ -55,9 +55,11 @@ const currentAvatar = async () => {
   await storage.set({ [S.KEYS.cache]: cache });
   return cache;
 };
+const avatarActions = VrcAvatarActions.createAvatarActions({ storage, client, refreshCurrent: currentAvatar });
 let restoreQueue = Promise.resolve();
 const restoreBackup = (payload, rollback = false) => {
   const task = restoreQueue.catch(() => {}).then(async () => {
+    if (avatarActions.isChanging()) throw new Error("着替えが完了してから復元してください。 / Wait for the avatar change before restoring.");
     const toSave = S.validateBackup(payload);
     await jobs.pause();
     const previous = await storage.get(S.DATA_KEYS);
@@ -78,14 +80,7 @@ const handleMessage = async (message) => {
     case "PAUSE_FETCH": return jobs.pause();
     case "RESUME_FETCH": { const job = await jobs.resume(); void runJob(); return job; }
     case "SYNC_CURRENT": return currentAvatar();
-    case "WEAR_AVATAR": {
-      S.check(S.AVATAR_ID.test(message.id), "avatar ID");
-      const user = await client.request("/auth/user");
-      const cache = (await storage.get(S.KEYS.cache))[S.KEYS.cache];
-      S.check(cache?.ownerId === user.id && cache.avatars.some((a) => a.id === message.id), "最新を取得してから着替えてください / Fetch latest before changing avatar");
-      await client.request(`/avatars/${message.id}/select`, { method: "PUT" });
-      return currentAvatar();
-    }
+    case "WEAR_AVATAR": return avatarActions.change(message.id);
     case "RESTORE_BACKUP": return restoreBackup(message.payload);
     case "ROLLBACK_RESTORE": {
       const stored = await storage.get(S.KEYS.previous);
@@ -93,11 +88,12 @@ const handleMessage = async (message) => {
       return restoreBackup(stored[S.KEYS.previous], true);
     }
     case "CLEAR_DATA": {
+      if (avatarActions.isChanging()) throw new Error("着替えが完了してから削除してください。 / Wait for the avatar change before deleting local data.");
       await jobs.pause();
-      const rate = (await storage.get(S.KEYS.rate))[S.KEYS.rate];
+      const cooldowns = await storage.get([S.KEYS.rate, S.KEYS.avatarChange]);
       await storage.clear();
       // Keep server cooldowns even when the user deletes their local data.
-      if (rate) await storage.set({ [S.KEYS.rate]: rate });
+      if (Object.keys(cooldowns).length) await storage.set(cooldowns);
       return true;
     }
     default: throw new Error("Unsupported background message");

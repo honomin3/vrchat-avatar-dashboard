@@ -10,8 +10,10 @@
     if (location.origin !== "https://vrchat.com") throw new Error("VRChat tab changed origin");
     const url = new URL("/api/1" + path, location.origin);
     url.searchParams.set("vrc_dashboard_client", extensionId);
-    const response = await fetch(url.href, { method, credentials: "include", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
-    const raw = await response.json();
+    const response = await fetch(url.href, { method, credentials: "include", redirect: method === "GET" ? "follow" : "error",
+      headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+    // Do not make a successful write look like a failure when it has no JSON response body.
+    const raw = method === "GET" ? await response.json() : null;
     const body = path === "/auth/user" && response.ok
       ? { id: raw.id, currentAvatar: raw.currentAvatar || "" }
       : raw;
@@ -40,12 +42,12 @@
       if (!result || !Number.isInteger(result.status)) throw new SessionAccessError("VRChatサイトから応答を受け取れませんでした。 / No response from the VRChat website tab.");
       const headers = { "Content-Type": "application/json" };
       if (result.retryAfter) headers["Retry-After"] = result.retryAfter;
-      return new Response(JSON.stringify(result.body), { status: result.status, headers });
+      return new Response([204, 205].includes(result.status) ? null : JSON.stringify(result.body), { status: result.status, headers });
     };
     return async (url, options) => {
       if (useWebsite) return website(url, options);
       const response = await fetchImpl(url, options);
-      if (response.status !== 401) return response;
+      if (response.status !== 401 || (options?.method || "GET") !== "GET") return response;
       // A second HTTP attempt must obey the same request spacing as the API client.
       const saved = (await storage.get(S.KEYS.rate))[S.KEYS.rate] || {};
       const due = Math.max(saved.nextAt || 0, saved.blockedUntil || 0);

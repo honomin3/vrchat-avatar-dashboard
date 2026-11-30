@@ -38,10 +38,35 @@ test("API shape changes, bad JSON, 401 and server errors remain errors", async (
     await assert.rejects(client.request("/avatars?n=100"), predicate);
   }
 });
-test("client rejects arbitrary hosts and unsupported write endpoints", async () => {
+test("client rejects arbitrary hosts and writes other than the explicit avatar selection endpoint", async () => {
   let calls = 0;
   const client = createClient({ storage: memoryStorage(), fetchImpl: async () => { calls++; } });
-  for (const path of ["https://example.com/", "//evil.test/", "/users/anything"]) await assert.rejects(client.request(path));
-  await assert.rejects(client.request("/avatars?n=100", { method: "PUT" }));
+  for (const path of ["https://example.com/", "//evil.test/", "/users/anything", "/auth/user/logout",
+    "/avatars/avtr_00000000-0000-0000-0000-000000000001/select"]) await assert.rejects(client.request(path));
+  for (const method of ["PUT", "POST", "PATCH", "DELETE"]) {
+    if (method !== "PUT") await assert.rejects(client.request("/avatars/avtr_00000000-0000-0000-0000-000000000001/select", { method }));
+    await assert.rejects(client.request("/avatars?n=100", { method }));
+  }
   assert.equal(calls, 0);
+});
+
+test("successful avatar selection accepts an empty response and does not parse JSON", async () => {
+  const calls = [];
+  const client = createClient({ storage: memoryStorage(), fetchImpl: async (url, options) => {
+    calls.push({ url, options }); return { ...response(204, null), json: async () => { throw Error("Must not parse"); } };
+  } });
+  await client.request("/avatars/avtr_00000000-0000-0000-0000-000000000001/select", { method: "PUT" });
+  assert.equal(calls.length, 1); assert.equal(calls[0].options.method, "PUT");
+  assert.equal(calls[0].options.redirect, "error");
+});
+
+test("failed or unknown avatar selection outcomes are not retryable and never resend automatically", async () => {
+  for (const status of [401, 403, 429, 503, 0]) {
+    let calls = 0;
+    const client = createClient({ storage: memoryStorage(), fetchImpl: async () => {
+      calls++; if (!status) throw Error("timeout"); return response(status, {});
+    } });
+    await assert.rejects(client.request("/avatars/avtr_00000000-0000-0000-0000-000000000001/select", { method: "PUT" }), (e) => !e.retryable);
+    assert.equal(calls, 1);
+  }
 });

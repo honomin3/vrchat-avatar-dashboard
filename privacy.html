@@ -21,14 +21,14 @@
   <p>取得中の一覧・進捗と、JSON復元の直前のデータを保存します。取得完了後は取得中データを削除します。復元前データは次の復元で置き換わるか、ローカルデータ削除時に消えます。</p>
   <h2>通信とログイン</h2>
   <p>「最新を取得」「現在状態を確認」「着替える」を操作すると、ログイン済みWebサイトと同じ <code>https://vrchat.com/api/1/</code> に通信します。<code>api.vrchat.cloud</code> への転送にも対応します。ログイン済みのブラウザのCookieがChromeによってリクエストに付与されます。拡張機能はパスワード、認証コード、認証Cookieやトークンの入力を求めず、値を読み取ったり保存したりしません。</p>
-  <p>バックグラウンド通信が401になる場合は、ログイン済みVRChatタブからAPIを呼ぶ経路に切り替えます。そのタブで必要なAPIを呼ぶためのスクリプトを実行します。ログイン中ユーザーの応答からはIDと現在のアバターIDだけを受け取ります。</p>
+  <p>バックグラウンドの読み取り通信が401になる場合は、ログイン済みVRChatタブからAPIを呼ぶ経路に切り替えます。そのタブで必要なAPIを呼ぶためのスクリプトを実行します。ログイン中ユーザーの応答からはIDと現在のアバターIDだけを受け取ります。</p>
   <p>画像の表示時には、VRChat APIまたは取り込んだバックアップに含まれるHTTPS画像URLへブラウザから通信します。画像配信先にはIPアドレスなど通常のアクセス情報が伝わります。画像URLには認証情報を埋め込めません。</p>
   <p>開発者のサーバーへの送信、アクセス解析、広告、外部の実行スクリプトはありません。ユーザーが開いた公式ページやGitHubなどへのリンクは、それぞれのサイトの方針に従います。</p>
   <h2>アカウントの状態を変える操作</h2>
-  <p>「着替える」はログイン中のVRChatアカウントの選択アバターを変更します。メモ・タグ・自動タグ付けは拡張機能内だけの情報で、VRChat上のアバター説明や公開状態は変更しません。</p>
+  <p>「着替える」はAPI上の作者IDと現在アカウントを確認し、自分のアップロード済みアバターを選択します。要求は1回だけ送り、転送の追従、失敗後の別経路での再送、自動リトライは行いません。重複操作を止め、20秒以上の要求間隔と待機時刻をローカルで保持します。メモ・タグ・自動タグ付けは拡張機能内だけの情報で、VRChat上のアバター説明や公開状態は変更しません。</p>
   <h2>バックアップと削除</h2>
   <p>JSONとCSVには非公開アバターの情報や個人メモが含まれる場合があります。GitHubへの投稿や第三者への共有前に内容を確認してください。PNGは表示された集計グラフを含みます。</p>
-  <p>ダッシュボード下部の「ローカルデータを削除」で一覧、メモ、タグ、設定、取得進捗、復元前データを削除できます。APIの待機期限だけはアクセス制限を守るために残します。拡張機能をアンインストールするとブラウザ内データは削除されます。自分で保存したJSON・CSV・PNGは削除されません。</p>
+  <p>ダッシュボード下部の「ローカルデータを削除」で一覧、メモ、タグ、設定、取得進捗、復元前データを削除できます。APIと着替えの待機期限だけはアクセス制限を守るために残します。拡張機能をアンインストールするとブラウザ内データは削除されます。自分で保存したJSON・CSV・PNGは削除されません。</p>
   <h2>権限</h2>
   <ul>
     <li><code>storage</code>：一覧・設定・メモ・取得進捗をローカルに保存します。</li>
@@ -39,8 +39,8 @@
   </ul>
   <h2>English</h2>
   <p>This unofficial extension stores avatar metadata, favorites, current avatar and account IDs, personal notes, tags, rules, preferences, fetch checkpoints and one pre-restore snapshot locally in Chrome. It has no analytics, advertising or developer-operated data server.</p>
-  <p>User actions send authenticated requests to <code>https://vrchat.com/api/1/</code> using the website's existing browser session. API redirects to api.vrchat.cloud are also permitted. The extension never asks for, reads or stores passwords, authentication codes, cookie values or tokens. Viewing images requests HTTPS URLs supplied by VRChat or an imported backup; image hosts receive normal network information such as your IP address. Changing avatars changes the logged-in VRChat account's selected avatar.</p>
-  <p>JSON/CSV exports may contain private avatar metadata and personal notes. Keep these files private. The dashboard's local-data deletion button removes saved content and restore snapshots; the API cooldown timestamp is retained to respect rate limits. Uninstalling clears extension storage. Exported files remain on your device until you delete them.</p>
+  <p>User actions send authenticated requests to <code>https://vrchat.com/api/1/</code> using the website's existing browser session. API redirects to api.vrchat.cloud are also permitted. The extension never asks for, reads or stores passwords, authentication codes, cookie values or tokens. Viewing images requests HTTPS URLs supplied by VRChat or an imported backup; image hosts receive normal network information such as your IP address. Avatar switching checks live ownership and the current account, then sends one PUT without redirect following, transport fallback after a failed write or automatic retry. A persistent 20-second cooldown limits repeated changes.</p>
+  <p>JSON/CSV exports may contain private avatar metadata and personal notes. Keep these files private. The dashboard's local-data deletion button removes saved content and restore snapshots; API and avatar-change cooldown timestamps are retained to respect rate limits. Uninstalling clears extension storage. Exported files remain on your device until you delete them.</p>
   <p><code>storage</code> stores local data; <code>alarms</code> resumes a user-started fetch; <code>scripting</code> calls necessary APIs from a logged-in VRChat tab when background requests return 401. This path returns only the user's ID and current avatar ID from the user endpoint. <code>declarativeNetRequestWithHostAccess</code> identifies the extension's own or specifically marked API requests. There is no automatic recurring collection.</p>
   <h2>連絡先 / Contact</h2>
   <p><a href="https://github.com/honomin3" target="_blank" rel="noopener noreferrer">honomin3 on GitHub</a></p>

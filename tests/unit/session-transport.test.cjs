@@ -37,6 +37,19 @@ test("rate limiting is returned without trying the website again", async () => {
   assert.equal((await createFetch(f.config)(S.API_BASE + "/auth/user", {})).status, 429);
   assert.equal(f.injected.length, 0);
 });
+
+test("a failed write is not repeated through a different session transport", async () => {
+  const f = fixture();
+  const response = await createFetch(f.config)(S.API_BASE + "/avatars/avtr_00000000-0000-4000-8000-000000000001/select", { method: "PUT" });
+  assert.equal(response.status, 401); assert.equal(f.directCalls(), 1); assert.equal(f.injected.length, 0);
+});
+
+test("website writes accept empty responses without reading credential-bearing JSON", async () => {
+  const context = vm.createContext({ location: { origin: "https://vrchat.com" }, URL, AbortSignal,
+    fetch: async () => ({ ok: true, status: 204, headers: { get: () => null }, json: async () => { throw Error("Must not parse"); } }) });
+  const result = await vm.runInContext("(" + requestFromWebsite.toString() + ")", context)("/avatars/id/select", "PUT", "extension_id");
+  assert.equal(result.status, 204); assert.equal(result.body, null);
+});
 test("website function returns only necessary user fields and marks its own requests", async () => {
   let url, options;
   const context = vm.createContext({ location: { origin: "https://vrchat.com" }, URL, AbortSignal,

@@ -7,7 +7,8 @@
   const KEYS = Object.freeze({
     cache: "vrcAvatarCache", keywords: "vrcAvatarKeywords", state: "vrcAvatarDashboardState",
     notes: "vrcAvatarNotes", rules: "vrcAvatarAutoTagRules", job: "vrcAvatarFetchJob",
-    staging: "vrcAvatarFetchStaging", rate: "vrcAvatarApiRate", previous: "vrcAvatarBeforeRestore"
+    staging: "vrcAvatarFetchStaging", rate: "vrcAvatarApiRate", previous: "vrcAvatarBeforeRestore",
+    avatarChange: "vrcAvatarChangeCooldown"
   });
   const DATA_KEYS = [KEYS.cache, KEYS.keywords, KEYS.state, KEYS.notes, KEYS.rules];
   const AVATAR_ID = /^avtr_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

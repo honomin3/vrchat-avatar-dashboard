@@ -191,6 +191,7 @@ let currentLang = "ja";   // "ja" | "en"
 let favoriteMap = {};        // { [avatarId]: string[] }
 let favoriteGroups = {};     // { [groupName]: displayName }
 let currentAvatarId = "";
+let changingAvatarId = "";
 let currentAvatarInfo = null; // { id, name, thumbnailUrl }
 
 let savedKeywords = [];
@@ -327,6 +328,7 @@ const I18N = {
     wearing: "着用中",
     wear: "着替える",
     switching: "切替中...",
+    modalWearBtn: "このアバターに着替える",
     copyId: "IDコピー",
     copiedShort: "コピー済",
     failedShort: "失敗",
@@ -356,7 +358,6 @@ const I18N = {
     modalCopied: "コピーしました！",
     modalCopyFailed: "コピー失敗",
     modalWearing: "現在着用中",
-    modalWearBtn: "このアバターに着替える",
     modalOpenPage: "VRChat公式ページを開く",
     modalNoDesc: "（Descriptionなし）",
     tagManagerTitle: "カスタムタグ管理",
@@ -471,6 +472,7 @@ const I18N = {
     wearing: "Wearing",
     wear: "Change Into",
     switching: "Switching...",
+    modalWearBtn: "Change Into Avatar",
     copyId: "Copy ID",
     copiedShort: "Copied",
     failedShort: "Failed",
@@ -500,7 +502,6 @@ const I18N = {
     modalCopied: "Copied!",
     modalCopyFailed: "Copy failed",
     modalWearing: "Currently Wearing",
-    modalWearBtn: "Change Into Avatar",
     modalOpenPage: "Open on VRChat",
     modalNoDesc: "(No description)",
     tagManagerTitle: "Custom Tag Manager",
@@ -1201,17 +1202,35 @@ const syncCurrentAvatarOnly = async () => {
   }
 };
 
-const changeIntoAvatar = async (avatar, triggerBtn = null) => {
-  if (!avatar || !avatar.id) return;
-  if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = t("switching"); }
+const syncWearButtons = () => {
+  for (const button of document.querySelectorAll(".wear-btn, #modalWearBtn")) {
+    const id = button.dataset.avatarId;
+    const wearing = id && id === currentAvatarId;
+    button.disabled = Boolean(changingAvatarId || wearing || !id);
+    button.textContent = id && id === changingAvatarId ? t("switching")
+      : wearing ? t(button === modalWearBtn ? "modalWearing" : "wearing")
+      : t(button === modalWearBtn ? "modalWearBtn" : "wear");
+  }
+};
+
+const changeIntoAvatar = async (avatar) => {
+  if (!avatar || !S.AVATAR_ID.test(avatar.id) || changingAvatarId) return;
+  changingAvatarId = avatar.id;
+  syncWearButtons();
   try {
-    applyCache(await S.rpc("WEAR_AVATAR", { id: avatar.id }));
+    const result = await S.rpc("WEAR_AVATAR", { id: avatar.id });
+    if (result.cache) applyCache(result.cache);
     renderGrid(true);
     if (activeModalAvatarId) renderAvatarModal();
-    showUndoToast(currentLang === "en" ? "Avatar changed." : "アバターを変更しました。", { showUndoButton: false });
+    showUndoToast(result.verified
+      ? (currentLang === "en" ? "Avatar selected." : "アバターの選択を確認しました。")
+      : (currentLang === "en" ? "Change requested. Use Check Current to confirm before trying again."
+        : "着替えを要求しました。再操作する前に「現在状態を確認」で反映を確認してください。"), { showUndoButton: false });
   } catch (error) {
     showUndoToast(error.message, { showUndoButton: false });
-    if (triggerBtn) { triggerBtn.disabled = false; triggerBtn.textContent = triggerBtn === modalWearBtn ? t("modalWearBtn") : t("wear"); }
+  } finally {
+    changingAvatarId = "";
+    syncWearButtons();
   }
 };
 
@@ -2596,10 +2615,8 @@ const renderAvatarModal = () => {
   modalCreatedEl.textContent = formatDate(avatar.created_at) || "-";
   modalCopyIdBtn.textContent = t("modalCopyId");
   modalPageLinkEl.href = getAvatarPageUrl(avatar.id);
-
-  const isWearing = avatar.id === currentAvatarId;
-  modalWearBtn.disabled = isWearing;
-  modalWearBtn.textContent = isWearing ? t("modalWearing") : t("modalWearBtn");
+  modalWearBtn.dataset.avatarId = avatar.id;
+  syncWearButtons();
 
   const meta = getAvatarMeta(avatar.id);
   modalTagsInputEl.value = meta.tags.join(", ");
@@ -3323,13 +3340,14 @@ const createAvatarCard = (avatar) => {
 
   const wearBtn = document.createElement("button");
   wearBtn.type = "button";
+  wearBtn.dataset.avatarId = avatar.id;
   wearBtn.className = `wear-btn${isWearing ? " wearing" : ""}`;
-  wearBtn.textContent = isWearing ? t("wearing") : t("wear");
+  wearBtn.textContent = changingAvatarId === avatar.id ? t("switching") : isWearing ? t("wearing") : t("wear");
   wearBtn.title = isWearing ? t("modalWearing") : t("modalWearBtn");
-  wearBtn.disabled = isWearing;
+  wearBtn.disabled = Boolean(isWearing || changingAvatarId);
   wearBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    changeIntoAvatar(avatar, wearBtn);
+    void changeIntoAvatar(avatar);
   });
 
   const copyIdBtn = document.createElement("button");
@@ -3923,11 +3941,11 @@ modalCopyIdBtn.addEventListener("click", async () => {
     modalCopyIdBtn.textContent = t("modalCopyFailed");
   }
 });
+modalTagsInputEl.addEventListener("input", scheduleSaveActiveModalNote);
 modalWearBtn.addEventListener("click", () => {
   if (activeModalIndex < 0 || activeModalIndex >= filteredAvatars.length) return;
-  changeIntoAvatar(filteredAvatars[activeModalIndex], modalWearBtn);
+  void changeIntoAvatar(filteredAvatars[activeModalIndex]);
 });
-modalTagsInputEl.addEventListener("input", scheduleSaveActiveModalNote);
 modalNoteInputEl.addEventListener("input", scheduleSaveActiveModalNote);
 modalClearNoteBtn.addEventListener("click", () => {
   modalTagsInputEl.value = "";
