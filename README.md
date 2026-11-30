@@ -1,5 +1,7 @@
 # VRChat Avatar Dashboard
 
+日本語 | [English](README.en.md)
+
 アップロード済みのVRChatアバターを、検索・タグ・メモ・グラフで整理するChrome拡張機能です。
 
 **VRChat社とは関係のない非公式ツールで、公式の承認・公認は受けていません。** 自分のブラウザでログイン中のVRChatアカウントを使います。パスワードや認証トークンの入力は不要です。
@@ -93,42 +95,7 @@ User-Agentのアプリ識別子は `VRChatAvatarDashboard/バージョン https:
 
 VRChatのAPIは公開仕様が保証されておらず、予告なく変わる場合があります。[VRChat Creator Guidelines](https://hello.vrchat.com/creator-guidelines#api-usage-bots) に従って利用してください。この拡張についてVRChat公式サポートへ問い合わせるのは避け、配布元のIssueを利用してください。
 
-## 開発・検証・配布ZIP
-
-Node.js 22以降を使用します。ユニットテスト・構文チェック・ZIP生成に追加パッケージは不要です。
-
-```sh
-npm ci --ignore-scripts
-npm test
-npm run check
-npm run package
-```
-
-`dist/vrchat-avatar-dashboard-1.0.0.zip` と `dist/SHA256SUMS.txt` が生成されます。ZIPは実行ファイルと利用者向け文書の許可リストから生成し、テストプロファイルやバックアップを含めません。開発用スクリーンショットはソース内の `docs/images/` にあります。
-
-ブラウザの回帰テストは隔離したブラウザと架空データを使います。実際のアカウントやVRChat APIへは通信しません。
-
-```sh
-npm install --no-save playwright
-npx playwright install chromium
-npm run test:browser
-```
-
-新しいChrome/ChromiumのDevTools拡張読み込みに対応した環境では `npm run test:extension` で、隔離プロファイルへ実際に拡張を読み込む確認もできます。このテストも通信の応答だけを架空データに置き換え、実アカウントやVRChat APIは使いません。
-
-`npm run test:wire` はローカルHTTPSサーバーで最終的なUser-Agentを受信し、拡張通信だけに識別子が付くことと、着替え要求が1回だけ送られることを確認します。名前解決と一時証明書の指定は隔離Chromeに限定し、VRChatには接続しません。
-
-既存のブラウザを使う場合は `BROWSER_EXECUTABLE`、既存のPlaywrightモジュールを使う場合は `PLAYWRIGHT_MODULE` を指定できます。アイコンの再生成は `node scripts/generate-icons.cjs` です。
-
-GitHubで公開する際は、`manifest.json` がリポジトリのルートに来るようにこのフォルダーの内容を登録してください。Releasesに配布ZIPとSHA256SUMSを添付できます。GitHub Actionsでテスト・検証・ZIP生成を実行し、実行結果のSummaryにチェックサムを表示します。ZIPをActionsのアーティファクトとして保存するには、手動のRun workflowで `upload_artifact` を有効にします。アカウントのアーティファクト容量が上限に達している場合も、自動検証は実行できます。一般向けの導入と自動更新にはChromeウェブストアでの配布も検討してください。
-
-## English
-
-An unofficial Chrome extension to organize your uploaded VRChat avatars with search, local tags and notes, bulk editing, charts and backups. Chrome 120+ is targeted. Extract the release ZIP, open `chrome://extensions`, enable Developer mode and use **Load unpacked** on the directory containing `manifest.json`. Log in at vrchat.com using the same browser profile, then fetch your avatars.
-
-Fetching runs in a checkpointed background job and continues when the popup closes. Personal metadata stays local. Avatar switching changes your VRChat account's selected avatar after checking live ownership and the current account. Overlapping changes are blocked and requests are spaced at least 20 seconds apart. Each change sends one PUT without redirect following, fallback after a failed write or automatic retry. Readback confirms the selected avatar; uncertain outcomes are shown without repeating the write. JSON/CSV exports may contain private information. Manual installations do not auto-update; export a JSON backup before replacing files in the same folder and reloading the extension.
-
-This project has no VRChat endorsement. Specific approval for reusing the website session and appending identification to the browser User-Agent has not been confirmed; safeguards do not guarantee policy compliance or freedom from account moderation.
+開発・検証や配布ZIPの作成手順は、[開発者向けドキュメント](docs/DEVELOPMENT.md)を参照してください。
 
 ## ライセンス・連絡先
 
