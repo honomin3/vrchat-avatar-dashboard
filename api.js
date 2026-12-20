@@ -18,7 +18,8 @@
       const task = queue.catch(() => {}).then(async () => {
         // Callers cannot turn this authenticated client into an arbitrary fetch proxy.
         const selecting = method === "PUT" && /^\/avatars\/avtr_[0-9a-f-]{36}\/select$/i.test(path);
-        const reading = method === "GET" && (path === "/auth/user" || /^\/avatars\?/.test(path) || /^\/avatars\/avtr_[0-9a-f-]{36}$/i.test(path) ||
+        const fileMetadata = path.startsWith("/file/") && S.FILE_ID.test(path.slice("/file/".length));
+        const reading = method === "GET" && (fileMetadata || path === "/auth/user" || /^\/avatars\?/.test(path) || /^\/avatars\/avtr_[0-9a-f-]{36}$/i.test(path) ||
           /^\/favorite\/groups\?type=avatar$/.test(path) || /^\/favorites\?type=avatar(?:&|$)/.test(path));
         if (!selecting && !reading) {
           throw new ApiError("Unsupported API request");

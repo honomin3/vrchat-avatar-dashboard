@@ -50,6 +50,15 @@ test("website writes accept empty responses without reading credential-bearing J
   const result = await vm.runInContext("(" + requestFromWebsite.toString() + ")", context)("/avatars/id/select", "PUT", "extension_id");
   assert.equal(result.status, 204); assert.equal(result.body, null);
 });
+test("website metadata rate limits are preserved even when the response body is not JSON", async () => {
+  const context = vm.createContext({ location: { origin: "https://vrchat.com" }, URL, AbortSignal,
+    fetch: async () => ({ ok: false, status: 429, headers: { get: () => "90" },
+      json: async () => { throw Error("The response is not JSON"); } }) });
+  const result = await vm.runInContext("(" + requestFromWebsite.toString() + ")", context)(
+    "/file/file_00000000-0000-4000-8000-000000000001", "GET", "extension_id");
+  assert.equal(result.status, 429);
+  assert.equal(result.retryAfter, "90");
+});
 test("website function returns only necessary user fields and marks its own requests", async () => {
   let url, options;
   const context = vm.createContext({ location: { origin: "https://vrchat.com" }, URL, AbortSignal,

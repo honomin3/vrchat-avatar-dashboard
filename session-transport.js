@@ -12,8 +12,8 @@
     url.searchParams.set("vrc_dashboard_client", extensionId);
     const response = await fetch(url.href, { method, credentials: "include", redirect: method === "GET" ? "follow" : "error",
       headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
-    // Do not make a successful write look like a failure when it has no JSON response body.
-    const raw = method === "GET" ? await response.json() : null;
+    // Preserve the status and Retry-After even when an error body is not JSON.
+    const raw = method === "GET" && response.ok ? await response.json() : null;
     const body = path === "/auth/user" && response.ok
       ? { id: raw.id, currentAvatar: raw.currentAvatar || "" }
       : raw;

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VRChat Avatar Dashboard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minimum_chrome_version": "120",
   "description": "VRChatのアップロード済みアバターをカウント・一覧管理できるダッシュボード拡張機能",
   "permissions": [

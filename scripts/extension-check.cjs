@@ -128,6 +128,11 @@ const manifest = require("../manifest.json");
     const websiteRequests = [], websiteWrites = [];
     let websiteCurrentAvatar = "";
     await websiteNetwork.send("Fetch.enable", { patterns: [{ urlPattern: "https://vrchat.com/api/1/*", requestStage: "Request" }] });
+    const sizeFileId = "file_00000000-0000-4000-8000-000000000001";
+    const ownedAvatar = { ...avatar(2), authorId: userId, unityPackages: [{
+      platform: "standalonewindows", unityVersion: "2022.3.22f1",
+      assetUrl: `https://api.vrchat.cloud/api/1/file/${sizeFileId}/3/file`
+    }] };
     websiteNetwork.on("Fetch.requestPaused", async ({ requestId, request }) => {
       const url = new URL(request.url);
       assert.equal(url.searchParams.get("vrc_dashboard_client"), id);
@@ -137,7 +142,9 @@ const manifest = require("../manifest.json");
         return websiteNetwork.send("Fetch.fulfillRequest", { requestId, responseCode: 204 });
       }
       const body = url.pathname.endsWith("/auth/user") ? { id: userId, currentAvatar: websiteCurrentAvatar, authToken: "must-not-be-returned" }
-        : url.pathname === `/api/1/avatars/${avatar(2).id}` ? { ...avatar(2), authorId: userId }
+        : url.pathname === `/api/1/avatars/${ownedAvatar.id}` ? ownedAvatar
+        : url.pathname === `/api/1/file/${sizeFileId}` ? { id: sizeFileId, ownerId: userId,
+          versions: [{ version: 3, status: "complete", file: { status: "complete", sizeInBytes: 24 * 1024 * 1024 } }] }
         : url.pathname === "/api/1/avatars" ? [avatar(2)] : [];
       await websiteNetwork.send("Fetch.fulfillRequest", { requestId, responseCode: 200,
         responseHeaders: [{ name: "Content-Type", value: "application/json" }], body: Buffer.from(JSON.stringify(body)).toString("base64") });
@@ -156,6 +163,10 @@ const manifest = require("../manifest.json");
     assert.equal(bridged.vrcAvatarCache.avatars[0].name, "Avatar 2");
     assert.ok(websiteRequests.includes("/api/1/auth/user"));
     assert.ok(websiteRequests.includes("/api/1/avatars"));
+    const size = await page.evaluate((id) => chrome.runtime.sendMessage({ type: "CHECK_AVATAR_SIZE", id }), ownedAvatar.id);
+    assert.equal(size.ok, true, size.error);
+    assert.deepEqual(size.value.sizes, [{ platform: "PC", bytes: 24 * 1024 * 1024 }]);
+    assert.deepEqual(websiteRequests.filter((pathname) => pathname.startsWith("/api/1/file/")), [`/api/1/file/${sizeFileId}`]);
     const selected = await page.evaluate((avatarId) => chrome.runtime.sendMessage({ type: "WEAR_AVATAR", id: avatarId }), avatar(2).id);
     assert.equal(selected.ok, true); assert.equal(selected.value.verified, true);
     assert.equal(selected.value.cache.currentAvatarId, avatar(2).id);

@@ -26,6 +26,27 @@ test("legacy version 2 and version 3 backups round-trip", () => {
   assert.deepEqual(S.validateBackup(S.createBackup(values)), values);
   assert.equal(values[S.KEYS.notes][avatarId(1)].note, "memo");
 });
+test("size limits match an inclusive range on the same platform and exclude unknown sizes", () => {
+  const sizes = [
+    { platform: "PC", bytes: 24 * S.BYTES_PER_MIB },
+    { platform: "Android", bytes: 6.25 * S.BYTES_PER_MIB },
+    { platform: "iOS", bytes: null }
+  ];
+  assert.equal(S.matchesDownloadSize(sizes, "all", 10, 20), false);
+  assert.equal(S.matchesDownloadSize(sizes, "all", 6.25, 6.25), true);
+  assert.equal(S.matchesDownloadSize(sizes, "PC", 6.25, 6.25), false);
+  assert.equal(S.matchesDownloadSize(sizes, "Android", null, 6.25), true);
+  assert.equal(S.matchesDownloadSize(sizes, "PC", 24, null), true);
+  assert.equal(S.matchesDownloadSize(sizes, "iOS", 0, null), false);
+  assert.equal(S.matchesDownloadSize(undefined, "all", null, 25), false);
+});
+test("size filter settings survive a backup round-trip", () => {
+  const state = { sizeMinMiB: 6.25, sizeMaxMiB: 24, platform: "Android" };
+  const values = S.validateBackup({ version: 2, state });
+  assert.deepEqual(S.validateBackup(S.createBackup(values))[S.KEYS.state], state);
+  assert.throws(() => S.validateBackup({ version: 2, state: { sizeMinMiB: 20, sizeMaxMiB: 10 } }));
+  assert.throws(() => S.validateBackup({ version: 2, state: { sizeMinMiB: -1 } }));
+});
 test("bad backup versions and invalid records are rejected before persistence", () => {
   for (const value of [null, [], { version: 999, cache: { avatars: [] } }, { version: 2, cache: { avatars: [null] } },
     { version: 2, cache: { avatars: [{ id: "bad" }] } }, { version: 2, notes: { [avatarId(1)]: { note: 2, tags: [] } } },

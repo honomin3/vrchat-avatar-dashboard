@@ -15,6 +15,7 @@ A Chrome extension for organizing your uploaded VRChat avatars with search, tags
 - Manage local custom tags and personal notes, with bulk editing, automatic tagging and Undo
 - View keyword statistics and creation-date charts; save PNGs or copy chart images
 - Check your current avatar and switch to an avatar you uploaded
+- Check download sizes for PC, Android and iOS on avatar cards and in the details
 - Export CSV files, back up and restore JSON data, and roll back a restore
 - Fetch in the background with pause and resume, even after closing the popup
 - Use Japanese or English, with light, dark and system themes
@@ -27,11 +28,21 @@ An avatar change runs only when you press its button. Before selecting an avatar
 
 Each change sends one request. It does not follow redirects, resend through another route after a failed write, or retry the write automatically. After a successful response, the extension reads the current avatar again. If it cannot confirm the outcome or the selected avatar, it displays that uncertainty. Check the current avatar in the dashboard or on the official website before trying again. Read requests retain their bounded retries and waiting periods.
 
+### Checking avatar sizes
+
+Select **Check Visible Sizes** to check the displayed avatars one at a time and show their sizes on the cards. Use search and filters to choose which avatars to check. You can stop the check and start it again to continue with the remaining avatars. To check a single avatar, open its details and select **Check Size**.
+
+The dashboard shows the compressed download size in MiB for each uploaded platform. You can check the uncompressed size in the VRChat client's avatar details or the SDK. [VRChat's explanation of avatar sizes](https://creators.vrchat.com/avatars/avatar-size-limits/)
+
+The extension verifies the signed-in account and avatar owner before reading file metadata. It reuses the result for the current avatar list. Fetch the latest list after uploading a new version. Platforms with unavailable size information show **Unknown**.
+
+Use the **Size (MiB)** search filter to set a minimum, a maximum or both. The limits are inclusive. A platform filter restricts the size comparison to that platform. With all platforms selected, an avatar matches if any platform size is in range. Use **Check Candidate Sizes** to check avatars with missing measurements and add matching results as they arrive.
+
 ## Installation
 
 Chrome 120 or later is targeted. No build step or external runtime libraries are required.
 
-1. Download the release ZIP and extract it to a folder you will keep. You can also use a copy of the source.
+1. Download the ZIP from the [latest GitHub release](https://github.com/honomin3/vrchat-avatar-dashboard/releases/latest) and extract it to a folder you will keep. You can also use a copy of the source.
 2. Open `chrome://extensions` in Chrome and enable **Developer mode**.
 3. Choose **Load unpacked** and select the **folder containing `manifest.json`**.
 4. Pin the extension from Chrome's extensions menu.

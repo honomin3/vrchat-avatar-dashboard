@@ -8,11 +8,14 @@
     cache: "vrcAvatarCache", keywords: "vrcAvatarKeywords", state: "vrcAvatarDashboardState",
     notes: "vrcAvatarNotes", rules: "vrcAvatarAutoTagRules", job: "vrcAvatarFetchJob",
     staging: "vrcAvatarFetchStaging", rate: "vrcAvatarApiRate", previous: "vrcAvatarBeforeRestore",
-    avatarChange: "vrcAvatarChangeCooldown"
+    avatarChange: "vrcAvatarChangeCooldown", downloadSizes: "vrcAvatarDownloadSizes"
   });
   const DATA_KEYS = [KEYS.cache, KEYS.keywords, KEYS.state, KEYS.notes, KEYS.rules];
   const AVATAR_ID = /^avtr_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
+  const FILE_ID = /^file_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const PLATFORM_NAMES = Object.freeze({ standalonewindows: "PC", android: "Android", ios: "iOS" });
+  const BYTES_PER_MIB = 1024 * 1024;
+  const MAX_BACKUP_BYTES = 10 * BYTES_PER_MIB;
   const clone = (value) => JSON.parse(JSON.stringify(value));
   const record = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
   const check = (condition, label) => { if (!condition) throw new Error(`Invalid data: ${label}`); };
@@ -60,8 +63,10 @@
     for (const pkg of Array.isArray(packages) ? packages : []) {
       if (!record(pkg)) continue;
       const platform = String(pkg.platform || "");
-      const names = { standalonewindows: "PC", android: "Android", ios: "iOS" };
-      if (platform) platforms.add(names[platform.toLowerCase()] || platform);
+      if (platform) {
+        const key = platform.toLowerCase();
+        platforms.add(Object.hasOwn(PLATFORM_NAMES, key) ? PLATFORM_NAMES[key] : platform);
+      }
       if (typeof pkg.unityVersion === "string" && compareUnityVersions(pkg.unityVersion, unityVersion) > 0) {
         unityVersion = pkg.unityVersion;
       }
@@ -83,6 +88,16 @@
     ...raw, ...extractPlatformSummary(raw && raw.unityPackages),
     thumbnailUrl: raw && (raw.thumbnailImageUrl || raw.imageUrl || ""),
     imageUrl: raw && (raw.imageUrl || raw.thumbnailImageUrl || "")
+  });
+  const cachedDownloadSizes = (entry, ownerId, fetchedAt) =>
+    ownerId && fetchedAt && entry?.ownerId === ownerId && entry.fetchedAt === fetchedAt && Array.isArray(entry.sizes)
+      ? entry : null;
+  const isSizeBound = (value) => Number.isFinite(value) && value >= 0;
+  const matchesDownloadSize = (sizes, platform, minMiB, maxMiB) => (sizes || []).some((size) => {
+    if (!Number.isSafeInteger(size?.bytes) || size.bytes <= 0) return false;
+    if (platform !== "all" && size.platform !== platform) return false;
+    const mib = size.bytes / BYTES_PER_MIB;
+    return (minMiB === null || mib >= minMiB) && (maxMiB === null || mib <= maxMiB);
   });
   const validateCache = (raw) => {
     check(record(raw), "cache");
@@ -144,10 +159,14 @@
         if (["keywordFilters"].includes(key)) state[key] = list(value, key, 1000).map((s) => text(s, key, 1000));
         else if (["keywordPanelCollapsed", "trendPanelCollapsed", "trendUseFiltered"].includes(key)) {
           check(typeof value === "boolean", key); state[key] = value;
+        } else if (key === "sizeMinMiB" || key === "sizeMaxMiB") {
+          check(value === null || isSizeBound(value), key);
+          state[key] = value;
         } else if (["theme", "lang", "search", "status", "platform", "unity", "year", "stale", "favorite", "tag", "sort", "keywordMatchMode", "keywordFilter", "trendGranularity", "trendMetric", "viewMode"].includes(key)) {
           state[key] = text(value, key, 10000);
         }
       }
+      check(state.sizeMinMiB == null || state.sizeMaxMiB == null || state.sizeMinMiB <= state.sizeMaxMiB, "download size range");
       result[KEYS.state] = payload.state === null ? null : state;
     }
     if (Object.hasOwn(payload, "autoTagRules")) {
@@ -217,8 +236,9 @@
     if (!response || !response.ok) throw new Error(response?.error || "Background request failed");
     return response.value;
   };
-  const api = Object.freeze({ API_BASE, API_ORIGINS, KEYS, DATA_KEYS, AVATAR_ID, MAX_BACKUP_BYTES, clone, record, check,
-    compareUnityVersions, extractPlatformSummary, normalizeAvatar, fromApiAvatar, validateCache,
+  const api = Object.freeze({ API_BASE, API_ORIGINS, KEYS, DATA_KEYS, AVATAR_ID, FILE_ID, PLATFORM_NAMES,
+    BYTES_PER_MIB, MAX_BACKUP_BYTES, clone, record, check, isSizeBound, matchesDownloadSize,
+    compareUnityVersions, extractPlatformSummary, normalizeAvatar, fromApiAvatar, validateCache, cachedDownloadSizes,
     validateBackup, createBackup, escapeCsv, createStorageWriter, buildUserAgentRule, buildWebsiteUserAgentRule, rpc });
   root.VrcDashboard = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

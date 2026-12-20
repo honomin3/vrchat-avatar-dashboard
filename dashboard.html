@@ -177,6 +177,28 @@
 
     select:focus { border-color: var(--accent); }
 
+    .size-range-filter {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+    .size-range-filter input {
+      width: 74px;
+      padding: 6px 8px;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font: inherit;
+    }
+    #sizeRangeStatus {
+      flex-basis: 100%;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
     main {
       max-width: 1480px;
       margin: 0 auto;
@@ -641,6 +663,7 @@
 
     #resultCount { font-size: 13px; color: var(--text-muted); }
     .result-bar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    #sizeBatchStatus { font-size: 12px; color: var(--text-muted); }
     #selectModeBtn.active { color: #ffffff; background-color: var(--accent); border-color: var(--accent); }
 
     .view-toggle {
@@ -871,6 +894,12 @@
 
     .card-title:hover { color: var(--accent); text-decoration: underline; }
     .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+    .card-download-size {
+      font-size: 11px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
 
     .chip {
       padding: 2px 7px;
@@ -1093,6 +1122,15 @@
       word-break: break-all;
       font-variant-numeric: tabular-nums;
     }
+
+    .modal-size-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px 16px;
+    }
+    .modal-size-row .modal-meta-val { word-break: normal; }
 
     .modal-note-section {
       display: flex;
@@ -1372,6 +1410,12 @@
         <option value="Android">Android / Quest対応</option>
         <option value="iOS">iOS対応</option>
       </select>
+      <div class="size-range-filter" role="group" aria-labelledby="sizeRangeLabel" aria-describedby="sizeRangeStatus">
+        <span id="sizeRangeLabel">容量 (MiB)</span>
+        <input type="number" id="sizeMinInput" min="0" step="any" inputmode="decimal" placeholder="下限" aria-label="容量の下限 (MiB)">
+        <span aria-hidden="true">–</span>
+        <input type="number" id="sizeMaxInput" min="0" step="any" inputmode="decimal" placeholder="上限" aria-label="容量の上限 (MiB)">
+      </div>
       <select id="unityFilter" aria-label="Unityバージョンフィルタ">
         <option value="all">Unity: すべて</option>
       </select>
@@ -1400,6 +1444,7 @@
         <option value="name_desc">名前順 (Z→A)</option>
       </select>
       <button type="button" id="resetFiltersBtn" class="secondary-btn" disabled>リセット</button>
+      <div id="sizeRangeStatus" role="status" hidden></div>
     </div>
   </header>
 
@@ -1498,6 +1543,7 @@
     <div class="result-bar">
       <div id="resultCount"></div>
       <div class="result-bar-actions">
+        <button type="button" id="checkVisibleSizeBtn" class="secondary-btn" disabled>表示分の容量を確認</button>
         <button type="button" id="selectModeBtn" class="secondary-btn" aria-pressed="false">複数選択</button>
         <div class="view-toggle" role="group" aria-label="表示密度の切り替え">
           <button type="button" class="view-mode-btn active" data-view="standard" aria-pressed="true">標準</button>
@@ -1506,6 +1552,7 @@
       </div>
     </div>
 
+    <p id="sizeBatchStatus" role="status" hidden></p>
     <div id="bulkBar" aria-label="一括タグ操作">
       <div class="bulk-left">
         <span id="bulkCount">選択中: 0体</span>
@@ -1565,6 +1612,13 @@
             <div id="modalCreatedLabel" class="modal-section-label">作成日時</div>
             <div id="modalCreated" class="modal-meta-val"></div>
           </div>
+        </div>
+        <div class="modal-meta-item modal-size-row">
+          <div>
+            <div id="modalSizeLabel" class="modal-section-label">ダウンロード容量</div>
+            <div id="modalSizeValue" class="modal-meta-val" role="status">未確認</div>
+          </div>
+          <button type="button" id="modalCheckSizeBtn" class="secondary-btn">容量を確認</button>
         </div>
         <div class="modal-note-section">
           <div>

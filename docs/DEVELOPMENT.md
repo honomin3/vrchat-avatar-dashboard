@@ -15,7 +15,7 @@ npm run check
 npm run package
 ```
 
-`dist/vrchat-avatar-dashboard-1.0.0.zip` と `dist/SHA256SUMS.txt` が生成されます。ZIPは実行ファイルと利用者向け文書の許可リストから生成し、テストプロファイルやバックアップを含めません。開発用スクリーンショットはソース内の `docs/images/` にあります。
+`dist/vrchat-avatar-dashboard-<version>.zip` と `dist/SHA256SUMS.txt` が生成されます。ZIPのファイル名にはマニフェストのバージョンを使います。ZIPは実行ファイルと利用者向け文書の許可リストから生成し、テストプロファイルやバックアップを含めません。開発用スクリーンショットはソース内の `docs/images/` にあります。
 
 ## ブラウザでの検証
 

@@ -41,6 +41,8 @@ const metaInfoEl = document.getElementById("metaInfo");
 const themeSelectEl = document.getElementById("themeSelect");
 const langSelectEl = document.getElementById("langSelect");
 const refreshBtn = document.getElementById("refreshBtn");
+const checkVisibleSizeBtn = document.getElementById("checkVisibleSizeBtn");
+const sizeBatchStatusEl = document.getElementById("sizeBatchStatus");
 const csvBtn = document.getElementById("csvBtn");
 const exportJsonBtn = document.getElementById("exportJsonBtn");
 const importJsonBtn = document.getElementById("importJsonBtn");
@@ -49,6 +51,10 @@ const importJsonFileEl = document.getElementById("importJsonFile");
 const searchInputEl = document.getElementById("searchInput");
 const statusFilterEl = document.getElementById("statusFilter");
 const platformFilterEl = document.getElementById("platformFilter");
+const sizeRangeLabelEl = document.getElementById("sizeRangeLabel");
+const sizeMinInputEl = document.getElementById("sizeMinInput");
+const sizeMaxInputEl = document.getElementById("sizeMaxInput");
+const sizeRangeStatusEl = document.getElementById("sizeRangeStatus");
 const unityFilterEl = document.getElementById("unityFilter");
 const yearFilterEl = document.getElementById("yearFilter");
 const staleFilterEl = document.getElementById("staleFilter");
@@ -136,6 +142,9 @@ const modalNoteLabelEl = document.getElementById("modalNoteLabel");
 const modalIdEl = document.getElementById("modalId");
 const modalUpdatedEl = document.getElementById("modalUpdated");
 const modalCreatedEl = document.getElementById("modalCreated");
+const modalSizeLabelEl = document.getElementById("modalSizeLabel");
+const modalSizeValueEl = document.getElementById("modalSizeValue");
+const modalCheckSizeBtn = document.getElementById("modalCheckSizeBtn");
 const modalTagsInputEl = document.getElementById("modalTagsInput");
 const modalNoteInputEl = document.getElementById("modalNoteInput");
 const modalSaveStatusEl = document.getElementById("modalSaveStatus");
@@ -184,6 +193,12 @@ let allAvatars = [];
 let filteredAvatars = [];
 let visibleLimit = PAGE_SIZE;
 let lastCacheFetchedAt = "";
+let cacheOwnerId = "";
+let downloadSizes = {};
+let checkingSizeId = "";
+let sizeCheckError = null;
+let sizeBatch = null;
+let sizeFilterCandidates = null;
 
 let themeMode = "system"; // "system" | "light" | "dark"
 let currentLang = "ja";   // "ja" | "en"
@@ -344,6 +359,29 @@ const I18N = {
     modalIdLabel: "アバターID",
     modalUpdatedLabel: "更新日時",
     modalCreatedLabel: "作成日時",
+    modalSizeLabel: "ダウンロード容量",
+    modalCheckSize: "容量を確認",
+    modalSizeUnchecked: "未確認",
+    modalSizeUnavailable: "容量情報を取得できません",
+    modalSizeUnknown: "不明",
+    modalSizeNeedsList: "「最新を取得」してから確認できます。",
+    sizeBatchStart: "表示分の容量を確認",
+    sizeBatchCandidates: (n) => `候補の容量を確認（${n}体）`,
+    sizeBatchStop: "容量確認を停止",
+    sizeBatchRunning: (done, total) => `容量を確認中（${done}/${total}体）`,
+    sizeBatchDone: (done, total) => `容量の確認が完了（${done}/${total}体）`,
+    sizeBatchStopping: (done, total) => `容量確認を停止中（${done}/${total}体）`,
+    sizeBatchStopped: (done, total) => `容量確認を停止しました（${done}/${total}体）`,
+    sizeBatchError: (done, total, reason) => `容量確認を中断しました（${done}/${total}体）。${reason}`,
+    sizeRangeLabel: "容量 (MiB)",
+    sizeRangeMin: "下限",
+    sizeRangeMax: "上限",
+    sizeRangeInvalid: "容量には0以上の数値を入力してください。",
+    sizeRangeOrder: "容量の下限は上限以下にしてください。",
+    sizeRangeScope: (platform) => `${platform}の容量で絞り込み`,
+    sizeRangeAny: "いずれかのプラットフォーム",
+    sizeRangePending: (n) => `容量未確認 ${n}体`,
+    sizeRangeEmpty: "候補の容量を確認すると、範囲に合うアバターが表示されます。",
     modalTagsLabel: "カスタムタグ（カンマ区切り）",
     modalTagsPlaceholder: "例: メイン, 改変予定, 冬服",
     modalNoteLabel: "個人メモ",
@@ -488,6 +526,29 @@ const I18N = {
     modalIdLabel: "Avatar ID",
     modalUpdatedLabel: "Updated At",
     modalCreatedLabel: "Created At",
+    modalSizeLabel: "Download Size",
+    modalCheckSize: "Check Size",
+    modalSizeUnchecked: "Unchecked",
+    modalSizeUnavailable: "Size information unavailable",
+    modalSizeUnknown: "Unknown",
+    modalSizeNeedsList: "Fetch the latest avatar list to check sizes.",
+    sizeBatchStart: "Check Visible Sizes",
+    sizeBatchCandidates: (n) => `Check Candidate Sizes (${n})`,
+    sizeBatchStop: "Stop Size Check",
+    sizeBatchRunning: (done, total) => `Checking sizes (${done}/${total})`,
+    sizeBatchDone: (done, total) => `Size check complete (${done}/${total})`,
+    sizeBatchStopping: (done, total) => `Stopping size check (${done}/${total})`,
+    sizeBatchStopped: (done, total) => `Size check stopped (${done}/${total})`,
+    sizeBatchError: (done, total, reason) => `Size check interrupted (${done}/${total}). ${reason}`,
+    sizeRangeLabel: "Size (MiB)",
+    sizeRangeMin: "Min",
+    sizeRangeMax: "Max",
+    sizeRangeInvalid: "Enter a size of zero or greater.",
+    sizeRangeOrder: "Minimum size must be at most the maximum.",
+    sizeRangeScope: (platform) => `Filtering by download size on ${platform}`,
+    sizeRangeAny: "any platform",
+    sizeRangePending: (n) => `${n} size checks pending`,
+    sizeRangeEmpty: "Check candidate sizes to see which avatars are in range.",
     modalTagsLabel: "Custom Tags (comma-separated)",
     modalTagsPlaceholder: "e.g. Main, WIP, Winter",
     modalNoteLabel: "Personal Note",
@@ -573,6 +634,11 @@ const applyLanguage = () => {
   platformFilterEl.options[1].textContent = t("platformPC");
   platformFilterEl.options[2].textContent = t("platformAndroid");
   platformFilterEl.options[3].textContent = t("platformIOS");
+  sizeRangeLabelEl.textContent = t("sizeRangeLabel");
+  sizeMinInputEl.placeholder = t("sizeRangeMin");
+  sizeMaxInputEl.placeholder = t("sizeRangeMax");
+  sizeMinInputEl.setAttribute("aria-label", `${t("sizeRangeLabel")} ${t("sizeRangeMin")}`);
+  sizeMaxInputEl.setAttribute("aria-label", `${t("sizeRangeLabel")} ${t("sizeRangeMax")}`);
   staleFilterEl.options[0].textContent = t("staleAll");
   staleFilterEl.options[1].textContent = t("stale180");
   staleFilterEl.options[2].textContent = t("stale365");
@@ -860,12 +926,15 @@ const persistAutoTagRules = () => storageWriter.save(AUTO_TAG_RULES_KEY, {
 });
 
 const saveDashboardState = async () => {
+  const range = readSizeRange();
   const state = {
     theme: themeMode,
     lang: currentLang,
     search: searchInputEl.value,
     status: statusFilterEl.value,
     platform: platformFilterEl.value,
+    sizeMinMiB: range.error ? null : range.min,
+    sizeMaxMiB: range.error ? null : range.max,
     unity: unityFilterEl.value,
     year: yearFilterEl.value,
     stale: staleFilterEl.value,
@@ -2540,8 +2609,170 @@ const openSelectedAvatarTabs = async () => {
 };
 
 // =============================================================================
+// ダウンロード容量
+// =============================================================================
+const getDownloadSize = (id) => S.cachedDownloadSizes(downloadSizes[id], cacheOwnerId, lastCacheFetchedAt);
+const canCheckSizes = () => Boolean(cacheOwnerId && lastCacheFetchedAt);
+const visibleAvatars = () => filteredAvatars.slice(0, visibleLimit);
+const readSizeRange = () => {
+  const min = sizeMinInputEl.value === "" ? null : sizeMinInputEl.valueAsNumber;
+  const max = sizeMaxInputEl.value === "" ? null : sizeMaxInputEl.valueAsNumber;
+  let error = "";
+  if (!sizeMinInputEl.validity.valid || !sizeMaxInputEl.validity.valid) error = "sizeRangeInvalid";
+  else if (min !== null && max !== null && min > max) error = "sizeRangeOrder";
+  return { min, max, error };
+};
+const uncheckedSizeCandidates = () =>
+  (sizeFilterCandidates ?? visibleAvatars()).filter((avatar) => !getDownloadSize(avatar.id));
+const sizeCheckTargets = () => uncheckedSizeCandidates().slice(0, visibleLimit);
+const localizeSizeError = (message) => {
+  const parts = message.split(" / ");
+  return parts[currentLang === "en" ? 1 : 0] || parts[0];
+};
+
+const formatDownloadSizes = (sizes) => {
+  if (!sizes.length) return t("modalSizeUnavailable");
+  return sizes.map(({ platform, bytes }) => {
+    const size = Number.isSafeInteger(bytes) && bytes > 0
+      ? `${(bytes / S.BYTES_PER_MIB).toLocaleString(currentLang, { maximumSignificantDigits: 4 })} MiB`
+      : t("modalSizeUnknown");
+    return `${platform} ${size}`;
+  }).join(" / ");
+};
+
+const renderCardDownloadSize = (element) => {
+  const result = getDownloadSize(element.dataset.sizeAvatarId);
+  element.hidden = !result;
+  element.textContent = result ? formatDownloadSizes(result.sizes) : "";
+  element.title = t("modalSizeLabel");
+};
+
+const renderSizeBatch = () => {
+  const active = sizeBatch?.active;
+  const targetCount = active ? 0 : sizeCheckTargets().length;
+  checkVisibleSizeBtn.textContent = active ? t("sizeBatchStop")
+    : sizeFilterCandidates && targetCount ? t("sizeBatchCandidates", targetCount) : t("sizeBatchStart");
+  checkVisibleSizeBtn.disabled = active ? sizeBatch.stopRequested
+    : Boolean(checkingSizeId || !canCheckSizes() || !targetCount);
+  sizeBatchStatusEl.hidden = !sizeBatch;
+  if (!sizeBatch) return;
+  const { done, total, stopRequested, error } = sizeBatch;
+  let key = "sizeBatchDone";
+  if (error) key = "sizeBatchError";
+  else if (stopRequested && done < total) key = active ? "sizeBatchStopping" : "sizeBatchStopped";
+  else if (active) key = "sizeBatchRunning";
+  sizeBatchStatusEl.textContent = t(key, done, total, error && localizeSizeError(error));
+};
+
+const renderAvatarDownloadSizes = () => {
+  if (!activeModalAvatarId) return;
+  const result = getDownloadSize(activeModalAvatarId);
+  const checking = checkingSizeId === activeModalAvatarId;
+  const canCheck = canCheckSizes();
+  modalSizeLabelEl.textContent = t("modalSizeLabel");
+  modalCheckSizeBtn.textContent = t(checking ? "checking" : "modalCheckSize");
+  modalCheckSizeBtn.hidden = Boolean(result);
+  modalCheckSizeBtn.disabled = Boolean(checkingSizeId || sizeBatch?.active || !canCheck);
+  if (result) {
+    modalSizeValueEl.textContent = formatDownloadSizes(result.sizes);
+  } else if (checking) {
+    modalSizeValueEl.textContent = t("checking");
+  } else if (sizeCheckError?.id === activeModalAvatarId && sizeCheckError.fetchedAt === lastCacheFetchedAt) {
+    modalSizeValueEl.textContent = localizeSizeError(sizeCheckError.message);
+  } else {
+    modalSizeValueEl.textContent = t(canCheck ? "modalSizeUnchecked" : "modalSizeNeedsList");
+  }
+};
+
+const renderDownloadSizes = () => {
+  for (const element of gridEl.querySelectorAll("[data-size-avatar-id]")) renderCardDownloadSize(element);
+  renderAvatarDownloadSizes();
+  renderSizeBatch();
+};
+
+const refreshSizeFilterResults = () => {
+  if (!sizeFilterCandidates) return;
+  renderGrid(true);
+  if (activeModalAvatarId) {
+    activeModalIndex = filteredAvatars.findIndex((avatar) => avatar.id === activeModalAvatarId);
+    if (activeModalIndex < 0) closeAvatarModal();
+    else syncAvatarModalNavigation();
+  }
+};
+
+const requestAvatarDownloadSizes = async (id) => {
+  checkingSizeId = id;
+  renderAvatarDownloadSizes();
+  renderSizeBatch();
+  try {
+    const result = await S.rpc("CHECK_AVATAR_SIZE", { id });
+    if (S.cachedDownloadSizes(result, cacheOwnerId, lastCacheFetchedAt)) {
+      const refreshRange = sizeFilterCandidates && !getDownloadSize(id);
+      downloadSizes[id] = result;
+      if (refreshRange) refreshSizeFilterResults();
+    }
+  } finally {
+    checkingSizeId = "";
+    renderDownloadSizes();
+  }
+};
+
+const checkAvatarDownloadSizes = async () => {
+  const id = activeModalAvatarId;
+  if (!id || checkingSizeId || sizeBatch?.active || !canCheckSizes()) return;
+  const fetchedAt = lastCacheFetchedAt;
+  sizeCheckError = null;
+  try {
+    await requestAvatarDownloadSizes(id);
+  } catch (error) {
+    sizeCheckError = { id, fetchedAt, message: error.message };
+    renderAvatarDownloadSizes();
+  }
+  await updateStorageInfo().catch(() => {});
+};
+
+const checkVisibleDownloadSizes = async () => {
+  if (sizeBatch?.active) {
+    sizeBatch.stopRequested = true;
+    renderSizeBatch();
+    return;
+  }
+  if (checkingSizeId || !canCheckSizes()) return;
+  const ids = sizeCheckTargets().map((avatar) => avatar.id);
+  if (!ids.length) return;
+  const ownerId = cacheOwnerId;
+  const fetchedAt = lastCacheFetchedAt;
+  const batch = { active: true, done: 0, total: ids.length, stopRequested: false, error: "" };
+  sizeBatch = batch;
+  sizeCheckError = null;
+  renderSizeBatch();
+  try {
+    for (const id of ids) {
+      if (batch.stopRequested || cacheOwnerId !== ownerId || lastCacheFetchedAt !== fetchedAt) {
+        batch.stopRequested = true;
+        break;
+      }
+      if (!getDownloadSize(id)) await requestAvatarDownloadSizes(id);
+      batch.done++;
+      renderSizeBatch();
+    }
+  } catch (error) {
+    batch.error = error.message;
+  } finally {
+    batch.active = false;
+    renderDownloadSizes();
+    await updateStorageInfo().catch(() => {});
+  }
+};
+
+// =============================================================================
 // 詳細モーダル
 // =============================================================================
+const syncAvatarModalNavigation = () => {
+  modalPrevBtn.disabled = activeModalIndex <= 0;
+  modalNextBtn.disabled = activeModalIndex < 0 || activeModalIndex >= filteredAvatars.length - 1;
+};
+
 const renderAvatarModal = () => {
   if (activeModalIndex < 0 || activeModalIndex >= filteredAvatars.length) {
     closeAvatarModal();
@@ -2613,6 +2844,7 @@ const renderAvatarModal = () => {
   modalIdEl.textContent = avatar.id;
   modalUpdatedEl.textContent = formatDate(avatar.updated_at) || "-";
   modalCreatedEl.textContent = formatDate(avatar.created_at) || "-";
+  renderAvatarDownloadSizes();
   modalCopyIdBtn.textContent = t("modalCopyId");
   modalPageLinkEl.href = getAvatarPageUrl(avatar.id);
   modalWearBtn.dataset.avatarId = avatar.id;
@@ -2626,8 +2858,7 @@ const renderAvatarModal = () => {
     : (meta.note || meta.tags.length > 0 ? t("modalSaved") : t("modalAutoSave"));
   modalClearNoteBtn.disabled = !meta.note && meta.tags.length === 0;
 
-  modalPrevBtn.disabled = activeModalIndex <= 0;
-  modalNextBtn.disabled = activeModalIndex >= filteredAvatars.length - 1;
+  syncAvatarModalNavigation();
 };
 
 const saveActiveModalNote = async (snapshot = null) => {
@@ -2644,8 +2875,7 @@ const saveActiveModalNote = async (snapshot = null) => {
     renderGrid(true);
     if (activeModalAvatarId === edit.id && edit.version === noteSaveVersion) {
       activeModalIndex = filteredAvatars.findIndex((a) => a.id === edit.id);
-      modalPrevBtn.disabled = activeModalIndex <= 0;
-      modalNextBtn.disabled = activeModalIndex < 0 || activeModalIndex >= filteredAvatars.length - 1;
+      syncAvatarModalNavigation();
       modalSaveStatusEl.textContent = edit.note || edit.tags.length ? t("modalSavedNow") : t("modalCleared");
       modalClearNoteBtn.disabled = !edit.note && !edit.tags.length;
     }
@@ -3321,6 +3551,12 @@ const createAvatarCard = (avatar) => {
 
   if (chips.childElementCount > 0) body.appendChild(chips);
 
+  const sizeEl = document.createElement("div");
+  sizeEl.className = "card-download-size";
+  sizeEl.dataset.sizeAvatarId = avatar.id;
+  renderCardDownloadSize(sizeEl);
+  body.appendChild(sizeEl);
+
   if (avatar.description && avatar.description.trim()) {
     const desc = document.createElement("div");
     desc.className = "card-desc";
@@ -3382,6 +3618,8 @@ const updateResetBtnState = () => {
     searchInputEl.value === "" &&
     statusFilterEl.value === "all" &&
     platformFilterEl.value === "all" &&
+    sizeMinInputEl.value === "" && sizeMaxInputEl.value === "" &&
+    !sizeMinInputEl.validity.badInput && !sizeMaxInputEl.validity.badInput &&
     unityFilterEl.value === "all" &&
     yearFilterEl.value === "all" &&
     staleFilterEl.value === "all" &&
@@ -3397,6 +3635,8 @@ const resetFilters = () => {
   searchInputEl.value = "";
   statusFilterEl.value = "all";
   platformFilterEl.value = "all";
+  sizeMinInputEl.value = "";
+  sizeMaxInputEl.value = "";
   unityFilterEl.value = "all";
   yearFilterEl.value = "all";
   staleFilterEl.value = "all";
@@ -3415,6 +3655,7 @@ const renderGrid = (preserveLimit = false) => {
   const query = searchInputEl.value.trim().toLowerCase();
   const statusVal = statusFilterEl.value;
   const platformVal = platformFilterEl.value;
+  const { min, max, error: sizeRangeError } = readSizeRange();
   const unityVal = unityFilterEl.value;
   const yearVal = yearFilterEl.value;
   const staleDays = staleFilterEl.value === "all" ? 0 : Number(staleFilterEl.value);
@@ -3493,7 +3734,23 @@ const renderGrid = (preserveLimit = false) => {
     return true;
   });
 
-  filteredAvatars = sortAvatars(filtered, sortSelectEl.value);
+  const sorted = sortAvatars(filtered, sortSelectEl.value);
+  sizeFilterCandidates = !sizeRangeError && (min !== null || max !== null) ? sorted : null;
+  filteredAvatars = sizeFilterCandidates
+    ? sorted.filter((avatar) => S.matchesDownloadSize(getDownloadSize(avatar.id)?.sizes, platformVal, min, max))
+    : sorted;
+  const uncheckedCount = sizeFilterCandidates ? uncheckedSizeCandidates().length : 0;
+  sizeRangeStatusEl.hidden = !sizeRangeError && !sizeFilterCandidates;
+  for (const input of [sizeMinInputEl, sizeMaxInputEl]) input.setAttribute("aria-invalid", String(Boolean(sizeRangeError)));
+  if (sizeRangeError) {
+    sizeRangeStatusEl.textContent = t(sizeRangeError);
+  } else if (sizeFilterCandidates) {
+    const scope = t("sizeRangeScope", platformVal === "all" ? t("sizeRangeAny") : platformVal);
+    sizeRangeStatusEl.textContent = uncheckedCount ? `${scope} · ${t("sizeRangePending", uncheckedCount)}` : scope;
+  } else {
+    sizeRangeStatusEl.textContent = "";
+  }
+  renderSizeBatch();
   updateResetBtnState();
   renderKeywordPanel();
   renderTrendPanel();
@@ -3516,13 +3773,13 @@ const renderGrid = (preserveLimit = false) => {
     loadMoreWrapEl.hidden = true;
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.textContent = t("emptyNoMatch");
+    empty.textContent = t(uncheckedCount ? "sizeRangeEmpty" : "emptyNoMatch");
     gridEl.appendChild(empty);
     syncSelectionUi();
     return;
   }
 
-  const showing = filteredAvatars.slice(0, visibleLimit);
+  const showing = visibleAvatars();
   resultCountEl.textContent =
     showing.length < filteredAvatars.length
       ? t("resultPartial", filteredAvatars.length, showing.length, allAvatars.length)
@@ -3547,6 +3804,8 @@ const renderGrid = (preserveLimit = false) => {
 // キャッシュ読込・API直接再取得・JSON入出力
 // =============================================================================
 const applyDashboardState = (state) => {
+  sizeMinInputEl.value = S.isSizeBound(state?.sizeMinMiB) ? String(state.sizeMinMiB) : "";
+  sizeMaxInputEl.value = S.isSizeBound(state?.sizeMaxMiB) ? String(state.sizeMaxMiB) : "";
   if (!state || typeof state !== "object") {
     themeMode = "system";
     currentLang = "ja";
@@ -3607,8 +3866,13 @@ const applyDashboardState = (state) => {
 
 const applyCache = (cache) => {
   if (cache) cache = S.validateCache(cache);
+  if (cache?.ownerId !== cacheOwnerId || (cache?.fetchedAt || "") !== lastCacheFetchedAt) {
+    if (sizeBatch?.active) sizeBatch.stopRequested = true;
+    else sizeBatch = null;
+  }
   allAvatars = cache ? cache.avatars : [];
   lastCacheFetchedAt = cache && cache.fetchedAt ? cache.fetchedAt : "";
+  cacheOwnerId = cache?.ownerId || "";
   favoriteMap = cache && cache.favoriteMap && typeof cache.favoriteMap === "object" ? cache.favoriteMap : {};
   favoriteGroups = cache && cache.favoriteGroups && typeof cache.favoriteGroups === "object" ? cache.favoriteGroups : {};
   currentAvatarId = cache && typeof cache.currentAvatarId === "string" ? cache.currentAvatarId : "";
@@ -3624,14 +3888,16 @@ const applyCache = (cache) => {
   populateFavoriteFilter();
   populateTagFilter();
   renderCurrentAvatarBanner();
+  renderAvatarDownloadSizes();
   updateMetaInfoText();
 };
 
 const loadFromCache = async () => {
   try {
     const stored = await chrome.storage.local.get([
-      CACHE_KEY, KEYWORDS_KEY, STATE_KEY, NOTES_KEY, AUTO_TAG_RULES_KEY
+      CACHE_KEY, KEYWORDS_KEY, STATE_KEY, NOTES_KEY, AUTO_TAG_RULES_KEY, S.KEYS.downloadSizes
     ]);
+    downloadSizes = stored[S.KEYS.downloadSizes] || {};
 
     savedKeywords = normalizeKeywords(stored[KEYWORDS_KEY]);
     avatarNotes = normalizeAvatarNotes(stored[NOTES_KEY]);
@@ -3729,6 +3995,13 @@ searchInputEl.addEventListener("input", () => {
   renderGrid(false);
   saveDashboardState();
 });
+
+for (const input of [sizeMinInputEl, sizeMaxInputEl]) {
+  input.addEventListener("input", () => {
+    renderGrid(false);
+    saveDashboardState();
+  });
+}
 
 [
   statusFilterEl, platformFilterEl, unityFilterEl,
@@ -3913,6 +4186,8 @@ loadMoreBtn.addEventListener("click", () => {
   renderGrid(true);
 });
 
+checkVisibleSizeBtn.addEventListener("click", checkVisibleDownloadSizes);
+modalCheckSizeBtn.addEventListener("click", checkAvatarDownloadSizes);
 modalCloseBtn.addEventListener("click", closeAvatarModal);
 avatarModalEl.addEventListener("click", (e) => {
   if (e.target === avatarModalEl) closeAvatarModal();
@@ -4077,6 +4352,12 @@ window.addEventListener("beforeunload", (event) => {
 });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
+  if (changes[S.KEYS.downloadSizes]) {
+    const saved = changes[S.KEYS.downloadSizes].newValue;
+    downloadSizes = saved ? { ...downloadSizes, ...saved } : {};
+    refreshSizeFilterResults();
+    renderDownloadSizes();
+  }
   if (changes[NOTES_KEY] && !storageWriter.pending.has(NOTES_KEY)) {
     avatarNotes = normalizeAvatarNotes(changes[NOTES_KEY].newValue); populateTagFilter(); renderGrid(true);
   }

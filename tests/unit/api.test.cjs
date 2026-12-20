@@ -42,10 +42,12 @@ test("client rejects arbitrary hosts and writes other than the explicit avatar s
   let calls = 0;
   const client = createClient({ storage: memoryStorage(), fetchImpl: async () => { calls++; } });
   for (const path of ["https://example.com/", "//evil.test/", "/users/anything", "/auth/user/logout",
-    "/avatars/avtr_00000000-0000-0000-0000-000000000001/select"]) await assert.rejects(client.request(path));
+    "/avatars/avtr_00000000-0000-0000-0000-000000000001/select",
+    "/file/file_00000000-0000-4000-8000-000000000001/1/file"]) await assert.rejects(client.request(path));
   for (const method of ["PUT", "POST", "PATCH", "DELETE"]) {
     if (method !== "PUT") await assert.rejects(client.request("/avatars/avtr_00000000-0000-0000-0000-000000000001/select", { method }));
     await assert.rejects(client.request("/avatars?n=100", { method }));
+    await assert.rejects(client.request("/file/file_00000000-0000-4000-8000-000000000001", { method }));
   }
   assert.equal(calls, 0);
 });

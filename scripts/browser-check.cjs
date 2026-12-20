@@ -24,15 +24,34 @@ const demo = () => {
 };
 (async () => {
   const selectionRequests = []; let selectedAvatar = "";
+  const sizeRequests = [];
+  let heldSizeResponse = null;
+  const uploadSizes = {
+    "file_00000000-0000-4000-8000-000000000001": { platform: "standalonewindows", mib: 24 },
+    "file_00000000-0000-4000-8000-000000000002": { platform: "android", mib: 6.25 }
+  };
+  const uploadedPackages = Object.entries(uploadSizes).map(([id, { platform }]) => ({
+    platform, unityVersion: "2022.3.22f1", assetUrl: `https://api.vrchat.cloud/api/1/file/${id}/2/file`
+  }));
   const bg = await createBackground({ initial: demo(), fetchImpl: async (url, options) => {
     assert.ok(url.startsWith("https://vrchat.com/api/1/")); await delay(60);
     if (options.method === "PUT") {
       selectionRequests.push(url); selectedAvatar = url.split("/").at(-2);
       return { ok: true, status: 204, headers: { get: () => null } };
     }
+    const fileId = url.match(/\/file\/(file_[0-9a-f-]+)$/)?.[1];
+    if (fileId) {
+      assert.equal(options.method, "GET");
+      assert.ok(Object.hasOwn(uploadSizes, fileId));
+      sizeRequests.push(fileId);
+      if (heldSizeResponse) await heldSizeResponse;
+      const file = { id: fileId, ownerId: userId, versions: [{ version: 2, status: "complete",
+        file: { status: "complete", sizeInBytes: uploadSizes[fileId].mib * 1024 * 1024 } }] };
+      return { ok: true, status: 200, headers: { get: () => null }, json: async () => file };
+    }
     const id = url.match(/\/avatars\/(avtr_[0-9a-f-]+)$/)?.[1];
     const value = url.endsWith("/auth/user") ? { id: userId, currentAvatar: selectedAvatar }
-      : id ? { ...avatar(Number(id.slice(-12))), authorId: userId } : [];
+      : id ? { ...avatar(Number(id.slice(-12))), authorId: userId, unityPackages: uploadedPackages } : [];
     return { ok: true, status: 200, headers: { get: () => null }, json: async () => value };
   } });
   // Route fixture pages in memory: no local listener or live network is required.
@@ -81,6 +100,75 @@ const demo = () => {
     await page.waitForSelector(".card"); assert.equal(await page.locator(".card").count(), 24);
     await page.locator(".card").first().click();
     const firstId = await page.locator("#modalId").innerText();
+    assert.equal(sizeRequests.length, 0);
+    await page.locator("#modalCheckSizeBtn").click();
+    await until(async () => (await page.locator("#modalSizeValue").innerText()) === "PC 24 MiB / Android 6.25 MiB", "sizes of selected upload versions");
+    assert.equal(sizeRequests.length, 2);
+    await page.reload();
+    await page.locator(".card").first().click();
+    assert.equal(await page.locator("#modalId").innerText(), firstId);
+    assert.equal(await page.locator("#modalSizeValue").innerText(), "PC 24 MiB / Android 6.25 MiB");
+    assert.equal(sizeRequests.length, 2);
+    console.log("Browser: on-demand platform sizes and cached display after reload passed.");
+    await page.locator("#modalCloseBtn").click();
+    await page.locator("#searchInput").fill("Winter");
+    const visibleCount = await page.locator(".card").count();
+    assert.equal(visibleCount, 6);
+    assert.equal(await page.locator(".card-download-size:visible").count(), 1);
+    let releaseSizeResponse;
+    heldSizeResponse = new Promise((resolve) => { releaseSizeResponse = resolve; });
+    await page.locator("#checkVisibleSizeBtn").click();
+    await until(() => sizeRequests.length === 3, "first bulk metadata request");
+    await page.locator("#checkVisibleSizeBtn").click();
+    heldSizeResponse = null;
+    releaseSizeResponse();
+    await until(async () => (await page.locator("#sizeBatchStatus").innerText()).includes("停止しました（1/5体）"),
+      "stopping a bulk lookup after the active avatar");
+    assert.equal(sizeRequests.length, 4);
+    assert.equal(await page.locator(".card-download-size:visible").count(), 2);
+    await page.locator("#checkVisibleSizeBtn").click();
+    await until(async () => (await page.locator("#sizeBatchStatus").innerText()).includes("完了（4/4体）"),
+      "remaining visible sizes after restarting the bulk lookup");
+    assert.equal(await page.locator(".card-download-size:visible").count(), visibleCount);
+    assert.equal(sizeRequests.length, visibleCount * 2);
+    assert.equal(await page.locator("#checkVisibleSizeBtn").isDisabled(), true);
+    await page.locator("#searchInput").fill("");
+    assert.equal(await page.locator(".card-download-size:visible").count(), visibleCount);
+    console.log("Browser: bulk size checks cover filtered cards, stop after the active avatar, and reuse completed results.");
+    await page.locator("#searchInput").fill("Casual");
+    await page.locator("#sizeMinInput").fill("24");
+    await page.locator("#sizeMaxInput").fill("24");
+    assert.equal(await page.locator(".card").count(), 0);
+    assert.match(await page.locator("#checkVisibleSizeBtn").innerText(), /候補の容量を確認（6体）/);
+    const readsBeforeRangeCheck = sizeRequests.length;
+    await page.locator("#checkVisibleSizeBtn").click();
+    await until(async () => (await page.locator("#sizeBatchStatus").innerText()).includes("完了（6/6体）"),
+      "checking candidates while a size range is active");
+    assert.equal(await page.locator(".card").count(), 6);
+    assert.equal(sizeRequests.length, readsBeforeRangeCheck + 12);
+    await page.locator("#platformFilter").selectOption("PC");
+    await page.locator("#sizeMinInput").fill("6.25");
+    await page.locator("#sizeMaxInput").fill("6.25");
+    assert.equal(await page.locator(".card").count(), 0);
+    await page.locator("#platformFilter").selectOption("all");
+    assert.equal(await page.locator(".card").count(), 6);
+    await page.locator("#sizeMinInput").fill("10");
+    assert.match(await page.locator("#sizeRangeStatus").innerText(), /下限は上限以下/);
+    await page.locator("#sizeMinInput").fill("6.25");
+    await until(() => bg.storage.data[S.KEYS.state]?.sizeMinMiB === 6.25 &&
+      bg.storage.data[S.KEYS.state]?.sizeMaxMiB === 6.25, "size range settings save");
+    await page.reload();
+    await page.waitForSelector(".card");
+    assert.equal(await page.locator("#sizeMinInput").inputValue(), "6.25");
+    assert.equal(await page.locator("#sizeMaxInput").inputValue(), "6.25");
+    assert.equal(await page.locator(".card").count(), 6);
+    assert.equal(sizeRequests.length, readsBeforeRangeCheck + 12);
+    await page.locator("#resetFiltersBtn").click();
+    assert.equal(await page.locator("#sizeMinInput").inputValue(), "");
+    assert.equal(await page.locator("#sizeMaxInput").inputValue(), "");
+    assert.equal(await page.locator(".card").count(), 24);
+    await page.locator(".card").first().click();
+    console.log("Browser: size limits filter by platform, include exact bounds and are restored after reload.");
     await page.evaluate(() => {
       const input = document.getElementById("modalNoteInput"); input.value = "Rapid edit preserved";
       input.dispatchEvent(new Event("input", { bubbles: true })); document.getElementById("modalNextBtn").click();
@@ -110,7 +198,9 @@ const demo = () => {
     await page.locator("#rollbackRestoreBtn").waitFor({ state: "visible" }); await page.locator("#rollbackRestoreBtn").click();
     await until(() => bg.storage.data[S.KEYS.notes]?.[secondId]?.note === "Recover me after quota failure", "rollback restores prior notes");
     await page.locator("#langSelect").selectOption("en"); assert.equal(await page.locator("#refreshBtn").innerText(), "Refresh");
+    assert.equal(await page.locator("#sizeRangeLabel").innerText(), "Size (MiB)");
     await page.locator(".card").nth(1).click();
+    assert.equal(await page.locator("#modalSizeLabel").innerText(), "Download Size");
     const wearId = await page.locator("#modalId").innerText();
     await page.locator("#modalWearBtn").click();
     assert.equal(await page.locator(".wear-btn:not([disabled])").count(), 0);

@@ -15,7 +15,7 @@ npm run check
 npm run package
 ```
 
-Packaging creates `dist/vrchat-avatar-dashboard-1.0.0.zip` and `dist/SHA256SUMS.txt`. The ZIP uses an explicit list of extension files and documentation, excluding test profiles and user backups. Development screenshots are stored in `docs/images/` in the source.
+Packaging creates `dist/vrchat-avatar-dashboard-<version>.zip` and `dist/SHA256SUMS.txt`, using the version from the manifest. The ZIP uses an explicit list of extension files and documentation, excluding test profiles and user backups. Development screenshots are stored in `docs/images/` in the source.
 
 ## Browser checks
 

@@ -1,5 +1,5 @@
 "use strict";
-importScripts("shared.js", "api.js", "session-transport.js", "fetch-job.js", "avatar-action.js");
+importScripts("shared.js", "api.js", "session-transport.js", "fetch-job.js", "avatar-action.js", "avatar-size.js");
 
 const S = VrcDashboard;
 const storage = chrome.storage.local;
@@ -56,6 +56,7 @@ const currentAvatar = async () => {
   return cache;
 };
 const avatarActions = VrcAvatarActions.createAvatarActions({ storage, client, refreshCurrent: currentAvatar });
+const avatarSizes = VrcAvatarSizes.createAvatarSizeLookup({ storage, client });
 let restoreQueue = Promise.resolve();
 const restoreBackup = (payload, rollback = false) => {
   const task = restoreQueue.catch(() => {}).then(async () => {
@@ -64,6 +65,7 @@ const restoreBackup = (payload, rollback = false) => {
     await jobs.pause();
     const previous = await storage.get(S.DATA_KEYS);
     if (!rollback) await storage.set({ [S.KEYS.previous]: S.createBackup(previous) });
+    if (Object.hasOwn(toSave, S.KEYS.cache)) await avatarSizes.invalidate();
     try { await storage.set(toSave); }
     catch (error) {
       await storage.set(Object.fromEntries(S.DATA_KEYS.map((key) => [key, previous[key] ?? null])));
@@ -81,6 +83,7 @@ const handleMessage = async (message) => {
     case "RESUME_FETCH": { const job = await jobs.resume(); void runJob(); return job; }
     case "SYNC_CURRENT": return currentAvatar();
     case "WEAR_AVATAR": return avatarActions.change(message.id);
+    case "CHECK_AVATAR_SIZE": return avatarSizes.lookup(message.id);
     case "RESTORE_BACKUP": return restoreBackup(message.payload);
     case "ROLLBACK_RESTORE": {
       const stored = await storage.get(S.KEYS.previous);
@@ -91,6 +94,7 @@ const handleMessage = async (message) => {
       if (avatarActions.isChanging()) throw new Error("着替えが完了してから削除してください。 / Wait for the avatar change before deleting local data.");
       await jobs.pause();
       const cooldowns = await storage.get([S.KEYS.rate, S.KEYS.avatarChange]);
+      await avatarSizes.invalidate();
       await storage.clear();
       // Keep server cooldowns even when the user deletes their local data.
       if (Object.keys(cooldowns).length) await storage.set(cooldowns);

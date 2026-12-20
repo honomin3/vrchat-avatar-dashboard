@@ -14,14 +14,16 @@
 </head>
 <body>
   <h1>プライバシーとデータの取り扱い</h1>
-  <p class="date">更新日：2026年11月30日 / Version 1.0.0</p>
+  <p class="date">更新日：2026年12月20日 / Version 1.1.0</p>
   <p>VRChat Avatar Dashboard は、VRChat社とは関係のない非公式の拡張機能です。</p>
   <h2>保存する情報</h2>
   <p>アバターのID、名前、説明、公開状態、対応プラットフォーム、Unityバージョン、作成・更新日時、画像URL、お気に入り、現在のアバターID、取得元のユーザーIDをブラウザのローカル領域に保存します。個人メモ、カスタムタグ、自動タグ付けルール、表示設定、検索条件も保存します。</p>
   <p>取得中の一覧・進捗と、JSON復元の直前のデータを保存します。取得完了後は取得中データを削除します。復元前データは次の復元で置き換わるか、ローカルデータ削除時に消えます。</p>
+  <p>一覧やアバター詳細で確認したダウンロード容量を、一覧とプラットフォームにひも付けてローカルに保持します。</p>
   <h2>通信とログイン</h2>
   <p>「最新を取得」「現在状態を確認」「着替える」を操作すると、ログイン済みWebサイトと同じ <code>https://vrchat.com/api/1/</code> に通信します。<code>api.vrchat.cloud</code> への転送にも対応します。ログイン済みのブラウザのCookieがChromeによってリクエストに付与されます。拡張機能はパスワード、認証コード、認証Cookieやトークンの入力を求めず、値を読み取ったり保存したりしません。</p>
   <p>バックグラウンドの読み取り通信が401になる場合は、ログイン済みVRChatタブからAPIを呼ぶ経路に切り替えます。そのタブで必要なAPIを呼ぶためのスクリプトを実行します。ログイン中ユーザーの応答からはIDと現在のアバターIDだけを受け取ります。</p>
+  <p>「表示分の容量を確認」や「容量を確認」の操作で、現在のアカウントと作者IDを照合し、アップロード済みの版のファイルメタデータを取得します。</p>
   <p>画像の表示時には、VRChat APIまたは取り込んだバックアップに含まれるHTTPS画像URLへブラウザから通信します。画像配信先にはIPアドレスなど通常のアクセス情報が伝わります。画像URLには認証情報を埋め込めません。</p>
   <p>開発者のサーバーへの送信、アクセス解析、広告、外部の実行スクリプトはありません。ユーザーが開いた公式ページやGitHubなどへのリンクは、それぞれのサイトの方針に従います。</p>
   <h2>アカウントの状態を変える操作</h2>
@@ -39,6 +41,7 @@
   </ul>
   <h2>English</h2>
   <p>This unofficial extension stores avatar metadata, favorites, current avatar and account IDs, personal notes, tags, rules, preferences, fetch checkpoints and one pre-restore snapshot locally in Chrome. It has no analytics, advertising or developer-operated data server.</p>
+  <p>When you check an avatar's download size, the extension verifies the current account and avatar owner, reads file metadata for the uploaded version, and caches the sizes locally for the current avatar list.</p>
   <p>User actions send authenticated requests to <code>https://vrchat.com/api/1/</code> using the website's existing browser session. API redirects to api.vrchat.cloud are also permitted. The extension never asks for, reads or stores passwords, authentication codes, cookie values or tokens. Viewing images requests HTTPS URLs supplied by VRChat or an imported backup; image hosts receive normal network information such as your IP address. Avatar switching checks live ownership and the current account, then sends one PUT without redirect following, transport fallback after a failed write or automatic retry. A persistent 20-second cooldown limits repeated changes.</p>
   <p>JSON/CSV exports may contain private avatar metadata and personal notes. Keep these files private. The dashboard's local-data deletion button removes saved content and restore snapshots; API and avatar-change cooldown timestamps are retained to respect rate limits. Uninstalling clears extension storage. Exported files remain on your device until you delete them.</p>
   <p><code>storage</code> stores local data; <code>alarms</code> resumes a user-started fetch; <code>scripting</code> calls necessary APIs from a logged-in VRChat tab when background requests return 401. This path returns only the user's ID and current avatar ID from the user endpoint. <code>declarativeNetRequestWithHostAccess</code> identifies the extension's own or specifically marked API requests. There is no automatic recurring collection.</p>
